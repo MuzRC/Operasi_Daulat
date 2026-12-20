@@ -68,9 +68,12 @@ var _joy_radius: float = 72.0
 var _joy_knob: Vector2 = Vector2.ZERO
 
 var _look_finger_idx: int = -1
+var _look_last_pos: Vector2 = Vector2.ZERO
+var _has_look_last_pos: bool = false
 var _fire_finger_idx: int = -1
 var _ads_finger_idx: int = -1
 var _sprint_finger_idx: int = -1
+var _other_btn_fingers: Dictionary = {}
 
 # Kawasan kawalan (disimpan dalam Rect2 supaya senang semak multitouch & kidal)
 var _rect_joy_zone: Rect2 = Rect2()
@@ -198,13 +201,7 @@ func show_result_overlay(is_victory: bool, summary: Dictionary) -> void:
 	_result_is_victory = is_victory
 	_is_paused = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_joy_finger_idx = -1
-	_look_finger_idx = -1
-	_fire_finger_idx = -1
-	_ads_finger_idx = -1
-	_sprint_finger_idx = -1
-	_throw_finger_idx = -1
-	_joy_knob = Vector2.ZERO
+	_reset_all_touches()
 	if is_victory:
 		_result_title.text = Localization.t("res_victory_title")
 		_result_title.add_theme_color_override("font_color", Color(0.94, 0.75, 0.30, 1.0))
@@ -238,13 +235,7 @@ func show_last_stand_over(stats: Dictionary) -> void:
 	_result_is_victory = false
 	_is_paused = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_joy_finger_idx = -1
-	_look_finger_idx = -1
-	_fire_finger_idx = -1
-	_ads_finger_idx = -1
-	_sprint_finger_idx = -1
-	_throw_finger_idx = -1
-	_joy_knob = Vector2.ZERO
+	_reset_all_touches()
 	_result_title.text = Localization.t("ls_over_title")
 	_result_title.add_theme_color_override("font_color", Color(0.94, 0.75, 0.30, 1.0))
 	var rec_tag: String = Localization.t("ls_new_record") if bool(stats.get("is_record", false)) else ""
@@ -336,49 +327,78 @@ func _recompute_layout() -> void:
 	_rect_interact = Rect2(w * 0.5 - 92.0, h - 186.0, 184.0, 50.0)
 	queue_redraw()
 
+func _reset_all_touches() -> void:
+	_joy_finger_idx = -1
+	_look_finger_idx = -1
+	_has_look_last_pos = false
+	_look_last_pos = Vector2.ZERO
+	_fire_finger_idx = -1
+	_ads_finger_idx = -1
+	_sprint_finger_idx = -1
+	_throw_finger_idx = -1
+	_other_btn_fingers.clear()
+	_joy_knob = Vector2.ZERO
+	if _player != null:
+		_player.call("set_touch_move", Vector2.ZERO)
+		_player.call("set_fire_touch", false)
+		_player.call("set_ads_touch", false)
+		_player.call("set_sprint_touch", false)
+
 func _input(event: InputEvent) -> void:
 	if _is_paused or _player == null:
 		return
 	if event is InputEventScreenTouch:
 		var st: InputEventScreenTouch = event as InputEventScreenTouch
-		_handle_touch_event(st.index, st.position, st.pressed)
+		_handle_touch_event(st.index, st.position, st.pressed, st.canceled)
 	elif event is InputEventScreenDrag:
 		var sd: InputEventScreenDrag = event as InputEventScreenDrag
 		_handle_drag_event(sd.index, sd.position, sd.relative)
 
-func _handle_touch_event(idx: int, pos: Vector2, pressed: bool) -> void:
-	if pressed:
+func _handle_touch_event(idx: int, pos: Vector2, pressed: bool, canceled: bool = false) -> void:
+	if pressed and not canceled:
+		_other_btn_fingers.erase(idx)
 		if _rect_pause.has_point(pos):
+			_other_btn_fingers[idx] = true
 			_on_pause_pressed()
 			return
 		if _rect_flash.has_point(pos):
+			_other_btn_fingers[idx] = true
 			_player.call("toggle_flashlight")
 			return
 		if _rect_nvg.has_point(pos):
+			_other_btn_fingers[idx] = true
 			_player.call("toggle_nvg")
 			return
 		if _rect_time.has_point(pos):
+			_other_btn_fingers[idx] = true
 			toggle_time_requested.emit()
 			return
 		if _sandbox_mode and _rect_sb_weapon.has_point(pos):
+			_other_btn_fingers[idx] = true
 			_player.call("cycle_sandbox_weapon")
 			return
 		if _sandbox_mode and _rect_sb_att.has_point(pos):
+			_other_btn_fingers[idx] = true
 			_player.call("cycle_sandbox_attachments")
 			return
 		if _world_sandbox_mode and _rect_wb_weather.has_point(pos):
+			_other_btn_fingers[idx] = true
 			cycle_weather_requested.emit()
 			return
 		if _world_sandbox_mode and _rect_wb_gate_a.has_point(pos):
+			_other_btn_fingers[idx] = true
 			toggle_gate_requested.emit("gate_a")
 			return
 		if _interact_visible and _rect_interact.has_point(pos):
+			_other_btn_fingers[idx] = true
 			interact_requested.emit()
 			return
 		if _world_sandbox_mode and _rect_wb_gate_b.has_point(pos):
+			_other_btn_fingers[idx] = true
 			toggle_gate_requested.emit("gate_b")
 			return
 		if _rect_throw_cycle.has_point(pos):
+			_other_btn_fingers[idx] = true
 			_player.call("cycle_throwable")
 			return
 		if _rect_throw.has_point(pos):
@@ -387,15 +407,19 @@ func _handle_touch_event(idx: int, pos: Vector2, pressed: bool) -> void:
 				_player.call("throw_tactical")
 			return
 		if _rect_switch.has_point(pos):
+			_other_btn_fingers[idx] = true
 			_player.call("switch_weapon", -1)
 			return
 		if _rect_reload.has_point(pos):
+			_other_btn_fingers[idx] = true
 			_player.call("trigger_reload")
 			return
 		if _rect_jump.has_point(pos):
+			_other_btn_fingers[idx] = true
 			_player.call("trigger_jump")
 			return
 		if _rect_crouch.has_point(pos):
+			_other_btn_fingers[idx] = true
 			_player.call("toggle_crouch")
 			return
 		if _rect_sprint.has_point(pos):
@@ -418,9 +442,13 @@ func _handle_touch_event(idx: int, pos: Vector2, pressed: bool) -> void:
 				_joy_finger_idx = idx
 				_update_joystick(pos)
 			return
-		if _look_finger_idx == -1:
+		# Re-anchor look jika indeks lama sama (elak tersangkut akibat release tercicir)
+		if _look_finger_idx == -1 or _look_finger_idx == idx:
 			_look_finger_idx = idx
+			_look_last_pos = pos
+			_has_look_last_pos = true
 	else:
+		_other_btn_fingers.erase(idx)
 		if idx == _joy_finger_idx:
 			_joy_finger_idx = -1
 			_joy_knob = Vector2.ZERO
@@ -438,13 +466,31 @@ func _handle_touch_event(idx: int, pos: Vector2, pressed: bool) -> void:
 			_player.call("set_sprint_touch", false)
 		if idx == _look_finger_idx:
 			_look_finger_idx = -1
+			_has_look_last_pos = false
 
 func _handle_drag_event(idx: int, pos: Vector2, rel: Vector2) -> void:
 	if idx == _joy_finger_idx:
 		_update_joystick(pos)
-	elif idx == _look_finger_idx:
-		# Asingkan butang TEMBAK sepenuhnya: seret kamera hanya guna kawasan look
-		_player.call("add_look_delta", rel)
+		return
+	# Asingkan butang TEMBAK & semua butang aksi supaya hanya kawasan look memusing kamera
+	if idx == _fire_finger_idx or idx == _ads_finger_idx or idx == _sprint_finger_idx or idx == _throw_finger_idx or _other_btn_fingers.has(idx):
+		return
+	# Ambil alih otomatik jika drag tiba di kawasan bebas tetapi tekan awal tercicir
+	if _look_finger_idx == -1:
+		_look_finger_idx = idx
+		_look_last_pos = pos
+		_has_look_last_pos = true
+		if rel.length_squared() > 0.0:
+			_player.call("add_look_delta", rel)
+		return
+	if idx == _look_finger_idx:
+		var look_delta: Vector2 = rel
+		if look_delta.length_squared() <= 0.0001 and _has_look_last_pos:
+			look_delta = pos - _look_last_pos
+		_look_last_pos = pos
+		_has_look_last_pos = true
+		if look_delta.length_squared() > 0.0:
+			_player.call("add_look_delta", look_delta)
 
 func _update_joystick(pos: Vector2) -> void:
 	var diff: Vector2 = pos - _joy_center
@@ -552,6 +598,22 @@ func _draw() -> void:
 	var time_lbl: String = Localization.t("hud_btn_day") if _is_night else Localization.t("hud_btn_night")
 	_draw_rect_btn(_rect_time, time_lbl, Color(0.14, 0.20, 0.24, 0.72 * alpha), _is_night, font_obj, 12)
 	_draw_rect_btn(_rect_pause, "||", Color(0.22, 0.22, 0.20, 0.78 * alpha), false, font_obj, 16)
+
+	if not _is_desktop:
+		var hint_top: float = 152.0
+		var hint_bottom: float = _rect_switch.position.y - 24.0
+		if hint_bottom - hint_top >= 46.0:
+			var left_hand_hud: bool = SaveManager.get_setting_bool("left_handed_hud", false)
+			var aim_cx: float = w * 0.24 if left_hand_hud else w * 0.76
+			var aim_cy: float = (hint_top + hint_bottom) * 0.5
+			var aim_rect: Rect2 = Rect2(aim_cx - 64.0, aim_cy - 16.0, 128.0, 32.0)
+			var aim_active: bool = (_look_finger_idx != -1)
+			var aim_a: float = (0.58 if aim_active else 0.28) * alpha
+			var aim_border: Color = Color(0.96, 0.78, 0.28, aim_a + 0.14) if aim_active else Color(0.55, 0.78, 0.68, aim_a)
+			draw_rect(aim_rect, Color(0.06, 0.10, 0.09, aim_a * 0.55), true)
+			draw_rect(aim_rect, aim_border, false, 1.2)
+			var aim_lbl: String = "DRAG AIM" if Localization.get_language() == "en" else "SERET BIDIK"
+			_draw_centered_text(font_obj, aim_cx, aim_cy + 4.0, aim_lbl, 11, Color(0.92, 0.96, 0.94, minf(0.88, aim_a + 0.28)))
 
 	if _mission_mode:
 		_draw_mission_overlays(w, h, font_obj, alpha)
@@ -880,13 +942,7 @@ func _on_pause_pressed() -> void:
 	_pause_backdrop.visible = _is_paused
 	if _is_paused:
 		mouse_filter = Control.MOUSE_FILTER_STOP
-		_joy_finger_idx = -1
-		_look_finger_idx = -1
-		_fire_finger_idx = -1
-		_ads_finger_idx = -1
-		_sprint_finger_idx = -1
-		_throw_finger_idx = -1
-		_joy_knob = Vector2.ZERO
+		_reset_all_touches()
 	else:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if _player != null:
@@ -963,3 +1019,5 @@ func _on_weapon_info_changed(_weapon_id: String, summary: String) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_on_pause_pressed()
+	elif what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_reset_all_touches()
