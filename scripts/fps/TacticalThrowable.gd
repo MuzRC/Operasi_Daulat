@@ -196,6 +196,21 @@ func _trigger_frag(boom_pos: Vector3) -> void:
 		if _thrower != null and _thrower.has_method("report_external_hit"):
 			_thrower.call("report_external_hit", false, killed, dmg, target_pt)
 
+	# Kerosakan radial pada objek boleh hancur (tong merah & kotak kayu)
+	var props: Array[Node] = get_tree().get_nodes_in_group("destructible_prop_root")
+	for pn: Node in props:
+		if not (pn is Node3D):
+			continue
+		var p3: Node3D = pn as Node3D
+		if p3.has_method("is_prop_destroyed") and bool(p3.call("is_prop_destroyed")):
+			continue
+		var p_pt: Vector3 = p3.global_position + Vector3(0.0, 0.55, 0.0)
+		var pd: float = boom_pos.distance_to(p_pt)
+		if pd <= blast_radius and _has_clear_blast_los(boom_pos, p_pt):
+			var pdmg: float = max_dmg * clampf(1.0 - (pd / blast_radius) * 0.70, 0.28, 1.0)
+			if p3.has_method("apply_damage"):
+				p3.call("apply_damage", pdmg, false)
+
 	# Gegaran kamera & kerosakan ringan jika pemain terlalu dekat
 	if _thrower != null and _thrower is Node3D:
 		var p_pos: Vector3 = (_thrower as Node3D).global_position + Vector3(0.0, 1.1, 0.0)

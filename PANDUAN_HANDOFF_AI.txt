@@ -38,8 +38,8 @@ MAKLUMAT PROJEK & KEPUTUSAN REKA BENTUK
 ================================================================
 STATUS SEMAKAN ARAHAN KEKAL #8 (SISTEM KEMAS KINI DALAM APP)
 ================================================================
-- Status semasa (disemak semula pada Fasa 3B):
-  * Tiada perubahan diperlukan pada modul updater dalam Fasa 3B.
+- Status semasa (disemak semula pada Fasa 4A):
+  * Tiada perubahan diperlukan pada modul updater dalam Fasa 4A.
   * Butang manual "SEMAK KEMAS KINI" / "CHECK UPDATE" dalam Menu Utama aktif dan
     tersambung ke UpdateChecker.gd + plugin Android native v2 (Fasa 2):
     - DownloadManager (muat turun berterusan latar belakang walau skrin off).
@@ -52,7 +52,7 @@ STATUS SEMAKAN ARAHAN KEKAL #8 (SISTEM KEMAS KINI DALAM APP)
     & ujian sebenar di telefon Android (termasuk pengurusan latar belakang peranti).
 
 ================================================================
-STRUKTUR POKOK FAIL PROJEK (DIKEMASKINI — FASA 3B)
+STRUKTUR POKOK FAIL PROJEK (DIKEMASKINI — FASA 4A)
 ================================================================
 Operasi_Daulat/
 ├── .github/workflows/
@@ -66,32 +66,39 @@ Operasi_Daulat/
 ├── scenes/
 │   ├── fps_sandbox.tscn                                       [Fasa 3A]
 │   ├── main_menu.tscn                                         [Fasa 1A]
-│   └── settings_menu.tscn                                     [Fasa 1B]
+│   ├── settings_menu.tscn                                     [Fasa 1B]
+│   └── world_sandbox.tscn                                     [Fasa 4A — Baharu]
 ├── scripts/
 │   ├── autoload/
 │   │   ├── AudioManager.gd                                    [Fasa 1B]
-│   │   ├── GameConfig.gd                                      [Fasa 3B — Dikemaskini]
-│   │   ├── Localization.gd                                    [Fasa 3B — Dikemaskini]
+│   │   ├── GameConfig.gd                                      [Fasa 4A — Dikemaskini]
+│   │   ├── Localization.gd                                    [Fasa 4A — Dikemaskini]
 │   │   ├── MissionDatabase.gd                                 [Fasa 1B]
 │   │   ├── SaveManager.gd                                     [Fasa 2]
 │   │   ├── UpdateChecker.gd                                   [Fasa 2]
 │   │   └── WeaponDatabase.gd                                  [Fasa 1B]
 │   ├── fps/
-│   │   ├── FpsSandbox.gd                                      [Fasa 3B — Dikemaskini]
-│   │   ├── PlayerController.gd                                [Fasa 3B — Dikemaskini]
-│   │   ├── ProceduralWeaponBuilder.gd                         [Fasa 3B — Baharu]
-│   │   ├── TacticalThrowable.gd                               [Fasa 3B — Baharu]
-│   │   ├── TargetDummy.gd                                     [Fasa 3B — Dikemaskini]
-│   │   └── TouchHUD.gd                                        [Fasa 3B — Dikemaskini]
-│   └── ui/
-│       ├── MainMenu.gd                                        [Fasa 3A]
-│       └── SettingsMenu.gd                                    [Fasa 1B]
+│   │   ├── FpsSandbox.gd                                      [Fasa 3B]
+│   │   ├── PlayerController.gd                                [Fasa 4A — Dikemaskini]
+│   │   ├── ProceduralWeaponBuilder.gd                         [Fasa 3B]
+│   │   ├── TacticalThrowable.gd                               [Fasa 4A — Dikemaskini]
+│   │   ├── TargetDummy.gd                                     [Fasa 3B]
+│   │   └── TouchHUD.gd                                        [Fasa 4A — Dikemaskini]
+│   ├── ui/
+│   │   ├── MainMenu.gd                                        [Fasa 4A — Dikemaskini]
+│   │   └── SettingsMenu.gd                                    [Fasa 1B]
+│   └── world/
+│       ├── DestructibleProp.gd                                [Fasa 4A — Baharu]
+│       ├── GateBarrier.gd                                     [Fasa 4A — Baharu]
+│       ├── MapBuilder.gd                                      [Fasa 4A — Baharu]
+│       ├── WeatherController.gd                               [Fasa 4A — Baharu]
+│       └── WorldSandbox.gd                                    [Fasa 4A — Baharu]
 ├── tools/
 │   └── apply_android_updater_overlay.py                       [Fasa 2]
 ├── .gitignore                                                 [Fasa 2]
 ├── export_presets.cfg                                         [Fasa 2]
 ├── icon.svg                                                   [Fasa 1A]
-├── PANDUAN_HANDOFF_AI.txt                                     [Fasa 3B — Dikemaskini]
+├── PANDUAN_HANDOFF_AI.txt                                     [Fasa 4A — Dikemaskini]
 ├── project.godot                                              [Fasa 1B]
 ├── README.md                                                  [Fasa 1A]
 └── version.json                                               [Fasa 1A]
@@ -107,20 +114,19 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP)
 - Fasa 1B (Operasi_Daulat_Fasa_1B.zip): Skrin Tetapan Penuh (4 tab, debounce slider), dwi-bahasa BM/EN, SaveManager, AudioManager, WeaponDatabase, MissionDatabase & penyemak version.json.
 - Fasa 2  (Operasi_Daulat_Fasa_2.zip): Plugin updater Android native v2 (DownloadManager skrin off, FileProvider, BroadcastReceiver, auto-install anti-freeze), Step 5a Gradle overlay & pemuat patch .pck.
 - Fasa 3A (Operasi_Daulat_Fasa_3A.zip): PlayerController FPS, TouchHUD multitouch, TargetDummy & Lapang Sasar 10m–50m.
-- Fasa 3B (Operasi_Daulat_Fasa_3B.zip — Selesai Dijana):
-  * scripts/fps/ProceduralWeaponBuilder.gd (model 3D low-poly taktikal berlapis bagi kesemua 6 senjata + 4 slot aksesori: optic [iron/red_dot/holo/scope_4x], muzzle [none/suppressor/compensator], underbarrel [none/vertical_grip/angled_grip/laser], magazine [standard/extended] + tangan sarung tangan FPS + 3 model alat taktikal + cache material).
-  * scripts/fps/TacticalThrowable.gd (fizik balistik pantulan raycast untuk Frag Grenade 8.5m radial damage & gegaran kamera, Smoke Grenade tirai asap 10s + kumpulan smoke_cloud untuk AI, dan Flashbang stun musuh & silau kamera).
-  * scripts/fps/TargetDummy.gd (sokongan apply_stun + gegelung kuning pening untuk ujian Flashbang).
-  * scripts/fps/PlayerController.gd (ganti model sementara dengan ProceduralWeaponBuilder, animasi recoil slide/bolt & reload magazin, modifier statistik aksesori, titik laser merah, zoom & overlay skop 4x, balingan alat taktikal, tukar senjata & pratonton aksesori sandbox).
-  * scripts/fps/TouchHUD.gd (butang BOM & penukar FRAG/ASAP/FLASH mesra kidal, overlay skop 4x mil-dot, silau Flashbang, serta bar pantas SENJATA / AKSESORI di mod Lapang Sasar).
-  * scripts/fps/FpsSandbox.gd (aktifkan mod sandbox penuh & pembersihan projektil/asap masa reset).
-  * Kemaskini GameConfig.gd (FASA 3B) & Localization.gd (kunci BM/EN — 163 kunci sepadan).
+- Fasa 3B (Operasi_Daulat_Fasa_3B.zip): 6 model senjata low-poly berlapis + 4 slot aksesori, laser, skop 4x & alat taktikal (Frag, Smoke, Flashbang).
+- Fasa 4A (Operasi_Daulat_Fasa_4A.zip — Selesai Dijana):
+  * scripts/world/DestructibleProp.gd (tong minyak merah meletup radial 7.5m + tindak balas berantai delay 0.14s, kotak kayu bekalan pecah jadi serpihan fizikal ringan + orb bekalan opsyenal ammo/medkit).
+  * scripts/world/GateBarrier.gd (pintu laluan dinamik blast_gate / shutter / roadblock dengan animasi smoothstep, lampu status merah/hijau & collision yang bergerak bersama panel).
+  * scripts/world/WeatherController.gd (12 preset cuaca/waktu selari MissionDatabase.ZONES, NVG override, hujan MultiMeshInstance3D 1 draw call untuk Android, kilat jauh & kawalan lampu malam / lampu kecemasan merah).
+  * scripts/world/MapBuilder.gd (modul low-poly taktikal berdetil: jeti kayu pesisir, pos kawalan berlampu, menara tinjau, kontena kargo beralun, gudang terbuka, dinding guni pasir, penghalang konkrit, gelung paip, lampu jalan, pokok tropika & batu + palet 10 biome kempen).
+  * scripts/world/WorldSandbox.gd & scenes/world_sandbox.tscn (Arena Ujian Dunia lengkap dengan Pintu A & B, tong berantai, kotak bekalan, lampu malam & sasaran).
+  * Kemas kini minimal: PlayerController.gd (tembak prop tanpa auto-aim/headshot), TacticalThrowable.gd (Frag grenade hancurkan prop), TouchHUD.gd (bar CUACA >, PINTU A, PINTU B), MainMenu.gd (modal Kempen sediakan butang BUKA ARENA DUNIA & LAPANG SASAR), GameConfig.gd (FASA 4A) & Localization.gd (179 kunci BM/EN sepadan).
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna push Fasa 3B ke GitHub (MuzRC/Operasi_Daulat), jalankan build full_apk (sahkan Step 5a Gradle overlay, Step 5b validator GDScript & Step 7 export APK), serta uji rupa 6 model senjata, aksesori (red dot, holo, skop 4x, suppressor, laser, ext-mag), Frag Grenade, Smoke & Flashbang dalam Lapang Sasar.
+- Menunggu pengguna push Fasa 4A ke GitHub (MuzRC/Operasi_Daulat), jalankan build full_apk (sahkan Step 5a Gradle overlay, Step 5b validator GDScript & Step 7 export APK), serta uji Arena Dunia di telefon (jeti, pos kawalan, tong meletup berantai, kotak pecah, buka/tutup Pintu A & B, dan 12 preset cuaca).
 
 [DALAM PERANCANGAN]
-- Fasa 4A : MapBuilder.gd (persekitaran modular berdetil, tong meletup, kotak pecah, cuaca/waktu, buka/tutup laluan) + arena ujian.
 - Fasa 4B : EnemyAI.gd (5 peranan: Pengawal, Rusher, Sniper laser merah, Operator Radio, Heavy) & CampaignManager.gd (7 jenis objektif, mid-mission twist, dialog radio, checkpoint).
 - Fasa 5  : Skrin Armory 3D (paparan senjata berpusing & upgrade), Audio Prosedural, VFX gunfeel & penalaan prestasi FPS.
 - Fasa 6A : Zon 1 (7 misi handcrafted — Pesisir & Jeti) sebagai vertical slice penuh.
@@ -133,11 +139,11 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP)
 ================================================================
 PANDUAN TERMUX STANDARD (SEGERAK, UNZIP & PUSH TANPA RALAT)
 ================================================================
-# Salin & jalankan satu blok untuk ekstrak Fasa 3B dan push ke GitHub
-cd ~ && ([ -d ~/Operasi_Daulat ] || git clone https://github.com/MuzRC/Operasi_Daulat.git) && cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fasa_3B.zip -d ~/Operasi_Daulat && git status && git add -A && git commit -m "feat(fasa-3b): 6 model senjata low-poly berdetil, aksesori, laser, skop 4x & alat taktikal" && git pull --rebase --autostash origin main && git push origin main
+# Salin & jalankan satu blok untuk ekstrak Fasa 4A dan push ke GitHub
+cd ~ && ([ -d ~/Operasi_Daulat ] || git clone https://github.com/MuzRC/Operasi_Daulat.git) && cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fasa_4A.zip -d ~/Operasi_Daulat && git status && git add -A && git commit -m "feat(fasa-4a): MapBuilder modular, tong meletup berantai, kotak pecah, pintu laluan & 12 cuaca" && git pull --rebase --autostash origin main && git push origin main
 
 # (Jika AI perlukan fail untuk disemak nanti, salin ke folder Download telefon)
 # cp ~/Operasi_Daulat/<laluan_fail> ~/storage/downloads/
 ================================================================
-KEMASKINI TERAKHIR: 2026-12-20 (Fasa 3B dijana)
+KEMASKINI TERAKHIR: 2026-12-20 (Fasa 4A dijana)
 ================================================================

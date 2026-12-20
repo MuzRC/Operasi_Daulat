@@ -35,6 +35,7 @@ var _modal_progress_box: VBoxContainer
 var _modal_progress_bar: ProgressBar
 var _modal_progress_lbl: Label
 var _modal_auto_btn: Button
+var _modal_extra_btn: Button
 var _modal_cancel_btn: Button
 var _modal_action_btn: Button
 var _modal_mode: String = "close"
@@ -307,6 +308,13 @@ func _build_modal() -> void:
 	_modal_auto_btn.pressed.connect(_on_toggle_auto_install)
 	btn_row.add_child(_modal_auto_btn)
 
+	_modal_extra_btn = _create_tactical_button("", false)
+	_modal_extra_btn.custom_minimum_size = Vector2(165, 46)
+	_modal_extra_btn.add_theme_font_size_override("font_size", 14)
+	_modal_extra_btn.visible = false
+	_modal_extra_btn.pressed.connect(_on_modal_extra_pressed)
+	btn_row.add_child(_modal_extra_btn)
+
 	_modal_cancel_btn = _create_tactical_button("", false)
 	_modal_cancel_btn.custom_minimum_size = Vector2(130, 46)
 	_modal_cancel_btn.add_theme_font_size_override("font_size", 15)
@@ -406,7 +414,8 @@ func _show_modal(
 	url: String = "",
 	show_cancel: bool = false,
 	show_progress: bool = false,
-	show_auto_toggle: bool = false
+	show_auto_toggle: bool = false,
+	extra_label: String = ""
 ) -> void:
 	_modal_title_lbl.text = title_text
 	_modal_body_lbl.text = body_text
@@ -415,10 +424,17 @@ func _show_modal(
 	_modal_cancel_btn.visible = show_cancel
 	_modal_progress_box.visible = show_progress
 	_modal_auto_btn.visible = show_auto_toggle
+	_modal_extra_btn.text = extra_label
+	_modal_extra_btn.visible = not extra_label.is_empty()
 	_refresh_auto_install_btn()
 	_modal_mode = mode
 	_modal_url = url
 	_modal_backdrop.visible = true
+
+func _on_modal_extra_pressed() -> void:
+	AudioManager.play_ui_click()
+	if _modal_mode == "open_world_sandbox":
+		get_tree().change_scene_to_file("res://scenes/fps_sandbox.tscn")
 
 func _on_toggle_auto_install() -> void:
 	AudioManager.play_ui_click()
@@ -445,6 +461,8 @@ func _on_modal_action_pressed() -> void:
 		UpdateChecker.open_install_permission_settings()
 	elif _modal_mode == "install_now":
 		UpdateChecker.trigger_install_pending()
+	elif _modal_mode == "open_world_sandbox":
+		get_tree().change_scene_to_file("res://scenes/world_sandbox.tscn")
 	elif _modal_mode == "open_sandbox":
 		get_tree().change_scene_to_file("res://scenes/fps_sandbox.tscn")
 	elif _modal_mode == "retry_update":
@@ -478,7 +496,7 @@ func _on_play_pressed() -> void:
 		int(mc.get("story", 0)),
 		int(mc.get("contract", 0))
 	]
-	_show_modal(Localization.t("modal_play_title"), body_txt, Localization.t("btn_open_sandbox"), "open_sandbox", "", true)
+	_show_modal(Localization.t("modal_play_title"), body_txt, Localization.t("btn_open_world_sandbox"), "open_world_sandbox", "", true, false, false, Localization.t("btn_open_sandbox"))
 
 func _on_armory_pressed() -> void:
 	AudioManager.play_ui_click()

@@ -7,6 +7,8 @@ extends Control
 signal restart_requested
 signal toggle_time_requested
 signal return_menu_requested
+signal cycle_weather_requested
+signal toggle_gate_requested(gate_id: String)
 
 var _player: CharacterBody3D = null
 var _is_paused: bool = false
@@ -23,6 +25,10 @@ var _ads_active: bool = false
 var _is_night: bool = false
 var _kills_count: int = 0
 var _sandbox_mode: bool = false
+var _world_sandbox_mode: bool = false
+var _weather_label: String = ""
+var _gate_a_open: bool = false
+var _gate_b_open: bool = false
 var _scope_active: bool = false
 var _flash_blind_alpha: float = 0.0
 var _throw_kind: String = "grenade"
@@ -59,6 +65,9 @@ var _rect_throw: Rect2 = Rect2()
 var _rect_throw_cycle: Rect2 = Rect2()
 var _rect_sb_weapon: Rect2 = Rect2()
 var _rect_sb_att: Rect2 = Rect2()
+var _rect_wb_weather: Rect2 = Rect2()
+var _rect_wb_gate_a: Rect2 = Rect2()
+var _rect_wb_gate_b: Rect2 = Rect2()
 
 var _ammo_text: String = "30 / 180"
 var _weapon_text: String = "AR-16 Daulat"
@@ -114,6 +123,16 @@ func set_night_state(night_flag: bool) -> void:
 func set_sandbox_mode(enabled: bool) -> void:
 	_sandbox_mode = enabled
 	_recompute_layout()
+
+func set_world_sandbox_mode(enabled: bool) -> void:
+	_world_sandbox_mode = enabled
+	_recompute_layout()
+
+func set_world_status(w_label: String, ga_open: bool, gb_open: bool) -> void:
+	_weather_label = w_label
+	_gate_a_open = ga_open
+	_gate_b_open = gb_open
+	queue_redraw()
 
 func reset_score() -> void:
 	_kills_count = 0
@@ -173,6 +192,9 @@ func _recompute_layout() -> void:
 	_rect_flash = Rect2(_rect_nvg.position.x - 66.0, 14.0, 58.0, 44.0)
 	_rect_sb_weapon = Rect2(24.0, 56.0, 118.0, 34.0)
 	_rect_sb_att = Rect2(150.0, 56.0, 128.0, 34.0)
+	_rect_wb_weather = Rect2(24.0, 96.0, 118.0, 34.0)
+	_rect_wb_gate_a = Rect2(150.0, 96.0, 92.0, 34.0)
+	_rect_wb_gate_b = Rect2(250.0, 96.0, 92.0, 34.0)
 	queue_redraw()
 
 func _input(event: InputEvent) -> void:
@@ -204,6 +226,15 @@ func _handle_touch_event(idx: int, pos: Vector2, pressed: bool) -> void:
 			return
 		if _sandbox_mode and _rect_sb_att.has_point(pos):
 			_player.call("cycle_sandbox_attachments")
+			return
+		if _world_sandbox_mode and _rect_wb_weather.has_point(pos):
+			cycle_weather_requested.emit()
+			return
+		if _world_sandbox_mode and _rect_wb_gate_a.has_point(pos):
+			toggle_gate_requested.emit("gate_a")
+			return
+		if _world_sandbox_mode and _rect_wb_gate_b.has_point(pos):
+			toggle_gate_requested.emit("gate_b")
 			return
 		if _rect_throw_cycle.has_point(pos):
 			_player.call("cycle_throwable")
@@ -358,7 +389,14 @@ func _draw() -> void:
 	if _sandbox_mode:
 		_draw_rect_btn(_rect_sb_weapon, Localization.t("hud_sb_weapon"), Color(0.16, 0.26, 0.22, 0.78 * alpha), false, font_obj, 11)
 		_draw_rect_btn(_rect_sb_att, Localization.t("hud_sb_att"), Color(0.28, 0.24, 0.14, 0.78 * alpha), false, font_obj, 11)
-		draw_string(font_obj, Vector2(24.0, 108.0), _att_summary, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.94, 0.75, 0.30, 0.90))
+		if _world_sandbox_mode:
+			_draw_rect_btn(_rect_wb_weather, Localization.t("hud_wb_weather"), Color(0.14, 0.22, 0.30, 0.80 * alpha), false, font_obj, 11)
+			_draw_rect_btn(_rect_wb_gate_a, Localization.t("hud_wb_gate_a"), Color(0.18, 0.30, 0.22, 0.80 * alpha) if _gate_a_open else Color(0.32, 0.16, 0.14, 0.80 * alpha), _gate_a_open, font_obj, 11)
+			_draw_rect_btn(_rect_wb_gate_b, Localization.t("hud_wb_gate_b"), Color(0.18, 0.30, 0.22, 0.80 * alpha) if _gate_b_open else Color(0.32, 0.16, 0.14, 0.80 * alpha), _gate_b_open, font_obj, 11)
+			var status_line: String = "%s  |  %s" % [_att_summary, _weather_label]
+			draw_string(font_obj, Vector2(24.0, 148.0), status_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.94, 0.75, 0.30, 0.92))
+		else:
+			draw_string(font_obj, Vector2(24.0, 108.0), _att_summary, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.94, 0.75, 0.30, 0.90))
 	_draw_rect_btn(_rect_switch, sw_label, Color(0.10, 0.16, 0.15, 0.72 * alpha), false, font_obj, 12)
 
 	_draw_rect_btn(_rect_flash, Localization.t("hud_btn_flash"), Color(0.14, 0.22, 0.19, 0.70 * alpha), _flashlight_active, font_obj, 12)
@@ -371,7 +409,8 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 1.0, 0.97, clampf(_flash_blind_alpha, 0.0, 0.92)), true)
 
 	if _is_desktop:
-		_draw_centered_text(font_obj, w * 0.5, h - 10.0, "PC: WASD | LMB Fire | RMB ADS | R Reload | G Throw | X Cycle | B Weapon | V Attach | F Light | N NVG | T Time", 12, Color(0.82, 0.88, 0.85, 0.70))
+		var pc_hint: String = "PC: WASD | LMB Fire | RMB ADS | R Reload | G Throw | X Cycle | B Weapon | V Attach | Y Weather | O/P Gates | F Light | N NVG" if _world_sandbox_mode else "PC: WASD | LMB Fire | RMB ADS | R Reload | G Throw | X Cycle | B Weapon | V Attach | F Light | N NVG | T Time"
+		_draw_centered_text(font_obj, w * 0.5, h - 10.0, pc_hint, 12, Color(0.82, 0.88, 0.85, 0.70))
 
 func _draw_centered_text(font_obj: Font, center_x: float, baseline_y: float, txt: String, fsz: int, col: Color) -> void:
 	var tw: float = font_obj.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x

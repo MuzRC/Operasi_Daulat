@@ -121,6 +121,7 @@ var _spawn_yaw: float = 0.0
 
 func _ready() -> void:
 	_rng.randomize()
+	add_to_group("player_body")
 	_is_desktop = (OS.get_name() != "Android" and OS.get_name() != "iOS")
 	_weapon_builder = (load("res://scripts/fps/ProceduralWeaponBuilder.gd") as GDScript).new() as RefCounted
 	_throwable_script = load("res://scripts/fps/TacticalThrowable.gd") as GDScript
@@ -908,13 +909,14 @@ func _fire_shot() -> void:
 			var col_node: Node = collider_var as Node
 			var is_head: bool = col_node.is_in_group("hitbox_head")
 			var is_body: bool = col_node.is_in_group("hitbox_body")
-			if is_head or is_body or col_node.is_in_group("target_enemy"):
+			var is_prop: bool = col_node.is_in_group("destructible_prop")
+			if is_head or is_body or is_prop or col_node.is_in_group("target_enemy"):
 				var root_var: Variant = col_node.get_meta("target_root", col_node)
-				var dmg_final: float = dmg_base * (2.0 if is_head else 1.0)
+				var dmg_final: float = dmg_base * (2.0 if (is_head and not is_prop) else 1.0)
 				var killed: bool = false
 				if root_var is Node and (root_var as Node).has_method("apply_damage"):
-					killed = bool((root_var as Node).call("apply_damage", dmg_final, is_head))
-				hit_occurred.emit(is_head, killed, dmg_final, hit_pos)
+					killed = bool((root_var as Node).call("apply_damage", dmg_final, is_head and not is_prop))
+				hit_occurred.emit(is_head and not is_prop, killed, dmg_final, hit_pos)
 
 	_show_tracer(_muzzle_point.global_position, last_end)
 	_emit_ammo()

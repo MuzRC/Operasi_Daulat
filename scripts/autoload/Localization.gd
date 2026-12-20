@@ -28,10 +28,10 @@ const STRINGS_MS: Dictionary = {
 	"menu_diag": "INFO PERANTI & DIAGNOSTIK",
 	"menu_card_title": "RINGKASAN BINAAN",
 	"menu_card_body": "• Kempen: %d Zon × %d Misi (%d rangka misi)\n• Pecahan: %d Cerita + %d Kontrak / Zon\n• Senjata Berdaftar: %d jenis (Armory Fasa 5)\n• Enjin: Godot 4.6 (%s)\n• Dwi-Bahasa: Aktif (BM / EN)\n• Auto-Update Native: Aktif (Fasa 2)",
-	"menu_footer": "Fasa 3B aktif • 6 model senjata low-poly berlapis, aksesori (red dot/holo/skop 4x/suppressor/grip/laser/ext-mag) & bom tangan/asap/flashbang sedia diuji.",
+	"menu_footer": "Fasa 4A aktif • MapBuilder modular berdetil, tong meletup berantai, kotak pecah, pintu laluan dinamik, 12 cuaca/waktu & Arena Dunia sedia diuji.",
 	# Modal Menu Utama
 	"modal_play_title": "KEMPEN — OPERASI DAULAT",
-	"modal_play_body": "Rangka data %d Zon × %d Misi (%d Cerita + %d Kontrak unik) sudah disediakan dalam MissionDatabase.\n\n• Fasa 3A–3B: AKTIF — tekan BUKA LAPANG SASAR untuk uji 6 senjata berdetil, aksesori & alat balingan!\n• Fasa 4A–4B: MapBuilder modular, 5 jenis AI & CampaignManager\n• Fasa 6A: Zon 1 (Pesisir & Jeti — 7 misi handcrafted pertama)",
+	"modal_play_body": "Rangka data %d Zon × %d Misi (%d Cerita + %d Kontrak unik) sudah disediakan dalam MissionDatabase.\n\n• Fasa 3A–3B: AKTIF — tekan BUKA LAPANG SASAR untuk uji 6 senjata berdetil, aksesori & alat balingan!\n• Fasa 4A: AKTIF — tekan BUKA ARENA DUNIA untuk uji jeti, gudang, tong meletup, kotak pecah, laluan & 12 cuaca!\n• Fasa 4B: 5 peranan AI musuh & CampaignManager\n• Fasa 6A: Zon 1 (Pesisir & Jeti — 7 misi handcrafted pertama)",
 	"modal_armory_title": "ARMORY & UPGRADE SENJATA",
 	"modal_armory_body": "Rangka data %d senjata (Mula: Pistol Taktikal + Assault Rifle; Buka Kunci: SMG, Shotgun, DMR, Battle Rifle) serta slot naik taraf sudah didaftarkan.\n\nPaparan 3D berpusing & kedai upgrade dijadualkan pada Fasa 5.",
 	"modal_last_stand_title": "MOD LAST STAND",
@@ -181,7 +181,24 @@ const STRINGS_MS: Dictionary = {
 	"hud_throw_smoke": "ASAP",
 	"hud_throw_flash": "FLASH",
 	"hud_sb_weapon": "SENJATA >",
-	"hud_sb_att": "AKSESORI >"
+	"hud_sb_att": "AKSESORI >",
+	# Fasa 4A — Dunia Modular, Tong/Kotak, Pintu Laluan & 12 Cuaca
+	"btn_open_world_sandbox": "BUKA ARENA DUNIA",
+	"hud_wb_weather": "CUACA >",
+	"hud_wb_gate_a": "PINTU A",
+	"hud_wb_gate_b": "PINTU B",
+	"w_noon_clear": "Tengah Hari Cerah",
+	"w_morning_fog": "Pagi Berkabus",
+	"w_dawn_clear": "Subuh Cerah",
+	"w_fog_dawn": "Subuh Berkabus",
+	"w_overcast": "Mendung",
+	"w_dusk": "Senja",
+	"w_night_clear": "Malam Cerah",
+	"w_night_rain": "Malam Hujan",
+	"w_heavy_rain": "Hujan Lebat",
+	"w_storm_dusk": "Ribut Senja",
+	"w_interior_dark": "Bunker Gelap",
+	"w_emergency_red": "Lampu Kecemasan"
 }
 
 const STRINGS_EN: Dictionary = {
@@ -206,10 +223,10 @@ const STRINGS_EN: Dictionary = {
 	"menu_diag": "DEVICE INFO & DIAGNOSTICS",
 	"menu_card_title": "BUILD SUMMARY",
 	"menu_card_body": "• Campaign: %d Zones × %d Missions (%d mission slots)\n• Split: %d Story + %d Contracts / Zone\n• Registered Weapons: %d types (Armory Phase 5)\n• Engine: Godot 4.6 (%s)\n• Bilingual UI: Active (BM / EN)\n• Native Auto-Update: Active (Phase 2)",
-	"menu_footer": "Phase 3B active • 6 detailed low-poly weapons, attachments (red dot/holo/4x scope/suppressor/grip/laser/ext-mag) & frag/smoke/flashbang ready.",
+	"menu_footer": "Phase 4A active • Detailed modular MapBuilder, chain-exploding barrels, breakable crates, dynamic gates, 12 weather presets & World Arena ready.",
 	# Main Menu Modals
 	"modal_play_title": "CAMPAIGN — OPERASI DAULAT",
-	"modal_play_body": "The %d-Zone × %d-Mission data schema (%d Story + %d unique Contracts) is registered in MissionDatabase.\n\n• Phase 3A–3B: ACTIVE — tap OPEN TEST RANGE to test all 6 detailed weapons, attachments & throwables!\n• Phase 4A–4B: Modular MapBuilder, 5 AI roles & CampaignManager\n• Phase 6A: Zone 1 (Coastal Pier — first 7 handcrafted missions)",
+	"modal_play_body": "The %d-Zone × %d-Mission data schema (%d Story + %d unique Contracts) is registered in MissionDatabase.\n\n• Phase 3A–3B: ACTIVE — tap OPEN TEST RANGE to test all 6 detailed weapons, attachments & throwables!\n• Phase 4A: ACTIVE — tap OPEN WORLD ARENA to test pier, warehouse, explosive barrels, crates, gates & 12 weather presets!\n• Phase 4B: 5 AI enemy roles & CampaignManager\n• Phase 6A: Zone 1 (Coastal Pier — first 7 handcrafted missions)",
 	"modal_armory_title": "ARMORY & WEAPON UPGRADE",
 	"modal_armory_body": "The %d-weapon data schema (Starter: Tactical Pistol + Assault Rifle; Unlock: SMG, Shotgun, DMR, Battle Rifle) and upgrade slots are ready.\n\nRotating 3D showcase & upgrade shop scheduled for Phase 5.",
 	"modal_last_stand_title": "LAST STAND MODE",
@@ -359,7 +376,24 @@ const STRINGS_EN: Dictionary = {
 	"hud_throw_smoke": "SMOKE",
 	"hud_throw_flash": "FLASH",
 	"hud_sb_weapon": "WEAPON >",
-	"hud_sb_att": "ATTACH >"
+	"hud_sb_att": "ATTACH >",
+	# Phase 4A — Modular World, Props, Route Gates & 12 Weather Presets
+	"btn_open_world_sandbox": "OPEN WORLD ARENA",
+	"hud_wb_weather": "WEATHER >",
+	"hud_wb_gate_a": "GATE A",
+	"hud_wb_gate_b": "GATE B",
+	"w_noon_clear": "Noon Clear",
+	"w_morning_fog": "Morning Fog",
+	"w_dawn_clear": "Dawn Clear",
+	"w_fog_dawn": "Foggy Dawn",
+	"w_overcast": "Overcast",
+	"w_dusk": "Dusk",
+	"w_night_clear": "Clear Night",
+	"w_night_rain": "Rainy Night",
+	"w_heavy_rain": "Heavy Rain",
+	"w_storm_dusk": "Stormy Dusk",
+	"w_interior_dark": "Dark Interior",
+	"w_emergency_red": "Emergency Red"
 }
 
 func get_language() -> String:
