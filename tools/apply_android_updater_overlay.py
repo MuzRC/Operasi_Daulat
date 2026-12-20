@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Skrip CI/CD Fasa 2 — Operasi Daulat
+Skrip CI/CD Fasa 2 + Hotfix .gdignore — Operasi Daulat
 Menyuntik plugin Android native (DownloadManager, FileProvider, BroadcastReceiver,
 REQUEST_INSTALL_PACKAGES & POST_NOTIFICATIONS) ke dalam android/build/ yang baru
-diekstrak daripada android_source.zip Godot 4.6.
+diekstrak daripada android_source.zip Godot 4.6, serta memastikan penanda .gdignore
+dan pembersihan fail *.import tersesat dalam folder res/.
 """
 import os
 import re
@@ -19,8 +20,44 @@ def find_first(candidates):
     return None
 
 
+def ensure_gdignore(dirs):
+    """Cipta fail .gdignore kosong supaya Godot tidak mengimbas folder Android build."""
+    for target_dir in dirs:
+        if os.path.isdir(target_dir):
+            ignore_path = os.path.join(target_dir, ".gdignore")
+            if not os.path.exists(ignore_path):
+                with open(ignore_path, "w", encoding="utf-8", newline="\n") as f:
+                    f.write("")
+                print(f"[Overlay] Dicipta penanda .gdignore: {ignore_path}")
+            else:
+                print(f"[Overlay] Penanda .gdignore sudah wujud: {ignore_path}")
+
+
+def clean_stray_imports(res_dirs):
+    """Buang fail *.import tersesat dalam folder res/ supaya resource merger Gradle tidak gagal."""
+    seen = set()
+    removed = 0
+    for rdir in res_dirs:
+        norm = os.path.normpath(rdir)
+        if not os.path.isdir(norm) or norm in seen:
+            continue
+        seen.add(norm)
+        for root_walk, _dirs, files_walk in os.walk(norm):
+            for fname in files_walk:
+                if fname.endswith(".import"):
+                    fpath = os.path.join(root_walk, fname)
+                    os.remove(fpath)
+                    removed += 1
+                    print(f"[Overlay] Dibuang fail import tersesat: {fpath}")
+    if removed > 0:
+        print(f"[Overlay] Jumlah fail *.import dibuang daripada res/: {removed}")
+    else:
+        print("[Overlay] Tiada fail *.import tersesat dalam folder res/.")
+
+
 def main():
     repo_root = os.getcwd()
+    android_dir = os.path.join(repo_root, "android")
     build_dir = os.path.join(repo_root, "android", "build")
     overlay_dir = os.path.join(repo_root, "android_updater_overlay")
 
@@ -28,6 +65,9 @@ def main():
         raise SystemExit(f"ERROR: Direktori {build_dir} tidak wujud. Pastikan android_source.zip telah diekstrak.")
     if not os.path.isdir(overlay_dir):
         raise SystemExit(f"ERROR: Direktori {overlay_dir} tidak wujud.")
+
+    # 0. Pastikan android/.gdignore & android/build/.gdignore wujud sebelum sebarang import Godot
+    ensure_gdignore([android_dir, build_dir])
 
     # 1. Kesan susun atur src/ vs src/main/java/
     manifest_path = find_first([
@@ -51,6 +91,13 @@ def main():
     print(f"[Overlay] Manifest : {manifest_path}")
     print(f"[Overlay] Java root: {java_root}")
     print(f"[Overlay] Res root : {res_root}")
+
+    # 1b. Bersihkan sebarang fail *.import yang mungkin tersesat dalam folder res/
+    clean_stray_imports([
+        res_root,
+        os.path.join(build_dir, "res"),
+        os.path.join(build_dir, "src", "main", "res"),
+    ])
 
     # 2. Salin fail Java plugin & BroadcastReceiver
     src_java_dir = os.path.join(overlay_dir, "java", "com", "muzrc", "operasidaulat")
@@ -148,14 +195,14 @@ def main():
     except ET.ParseError as e:
         raise SystemExit(f"ERROR: AndroidManifest.xml menjadi tidak sah selepas patch: {e}")
 
-    with open(manifest_path, "w", encoding="utf-8") as f:
+    with open(manifest_path, "w", encoding="utf-8", newline="\n") as f:
         f.write(manifest_text)
 
     # 5. Tulis local.properties supaya Gradle jumpa Android SDK
     android_home = os.environ.get("ANDROID_HOME", "") or os.environ.get("ANDROID_SDK_ROOT", "")
     if android_home:
         lp_path = os.path.join(build_dir, "local.properties")
-        with open(lp_path, "w", encoding="utf-8") as f:
+        with open(lp_path, "w", encoding="utf-8", newline="\n") as f:
             f.write(f"sdk.dir={android_home}\n")
         print(f"[Overlay] local.properties ditulis: sdk.dir={android_home}")
 

@@ -358,6 +358,7 @@ jobs:
           mkdir -p android/build
           unzip -q "$SRC_ZIP" -d android/build
           printf '%s' "$TEMPLATE_VER" > android/.build_version
+          touch android/.gdignore android/build/.gdignore
 
           python3 tools/apply_android_updater_overlay.py
 
@@ -410,8 +411,17 @@ jobs:
           PYEOF
           fi
 
+          if [ -d android/build ]; then
+            touch android/.gdignore android/build/.gdignore
+          fi
+
           echo "Mengimport aset projek dalam mod headless..."
           godot --headless --path . --import || true
+
+          if [ -d android/build ]; then
+            touch android/.gdignore android/build/.gdignore
+            find android/build -path '*/res/*' -name '*.import' -delete || true
+          fi
 
       - name: 5b. Semak Sintaks & Kompilasi GDScript (Amaran Awal)
         run: |
@@ -518,11 +528,37 @@ jobs:
 
           cp export_presets.cfg /tmp/export_presets.orig.cfg
 
+          reset_android_template() {
+            local template_dir="$HOME/.local/share/godot/export_templates"
+            local src_zip
+            src_zip=$(find "$template_dir" -maxdepth 2 -name "android_source.zip" | head -n 1)
+            if [ -z "$src_zip" ] || [ ! -f "$src_zip" ]; then
+              echo "ERROR: android_source.zip tidak ditemui dalam $template_dir"
+              exit 1
+            fi
+            local template_ver
+            template_ver=$(basename "$(dirname "$src_zip")")
+            echo "Menetapkan semula templat android/build bersih (versi: $template_ver)..."
+            rm -rf android/build
+            mkdir -p android/build
+            unzip -q "$src_zip" -d android/build
+            printf '%s' "$template_ver" > android/.build_version
+            touch android/.gdignore android/build/.gdignore
+            python3 tools/apply_android_updater_overlay.py
+          }
+
           sign_abi_apk() {
             local abi="$1"
             local out_name="OperasiDaulat-v${APP_VERSION}-${abi}-signed.apk"
             local unsig="build/operasi-daulat-${abi}-unsigned.apk"
             local aligned="build/aligned-${abi}.apk"
+
+            if [ "$abi" != "arm64-v8a" ]; then
+              reset_android_template
+            else
+              touch android/.gdignore android/build/.gdignore
+              find android/build -path '*/res/*' -name '*.import' -delete || true
+            fi
 
             cp /tmp/export_presets.orig.cfg export_presets.cfg
             if [ "$abi" = "arm64-v8a" ]; then
@@ -550,6 +586,8 @@ jobs:
               --out "build/$out_name" \
               "$aligned"
             "$BUILD_TOOLS/apksigner" verify --verbose "build/$out_name"
+            ABI_FOUND=$(unzip -Z1 "build/$out_name" | awk -F/ '/^lib\//{print $2}' | sort -u | tr '\n' ' ' || true)
+            echo "ABI disahkan dalam ${out_name}: ${ABI_FOUND:-tiada}"
             rm -f "$aligned" "$unsig"
           }
 
@@ -632,8 +670,8 @@ jobs:
         env:
           BUILD_MODE: ${{ env.BUILD_MODE }}
 
-      - name: 8a. Muat Naik Aset GitHub Release (Android)
-        if: env.BUILD_MODE != 'windows_exe'
+      - name: 8a. Muat Naik Aset GitHub Release (Full APK)
+        if: env.BUILD_MODE == 'full_apk'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: "${{ env.RELEASE_TAG }}"
@@ -642,6 +680,18 @@ jobs:
           files: |
             ${{ env.RELEASE_FILE_PATH }}
             ${{ env.RELEASE_ALT_FILE_PATH }}
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 8a-pck. Muat Naik Aset GitHub Release (PCK Patch)
+        if: env.BUILD_MODE == 'pck_patch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "${{ env.RELEASE_TAG }}"
+          name: "${{ env.RELEASE_TITLE }}"
+          body_path: release_notes.md
+          files: ${{ env.RELEASE_FILE_PATH }}
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -782,11 +832,20 @@ jobs:
             echo "version.json tidak berubah, langkau commit."
           fi
 
-      - name: 10. Simpan ke Artifacts
+      - name: 10. Simpan ke Artifacts (Full APK)
+        if: env.BUILD_MODE == 'full_apk'
         uses: actions/upload-artifact@v4
         with:
           name: OperasiDaulat-${{ env.RELEASE_TAG }}
           path: |
             ${{ env.RELEASE_FILE_PATH }}
             ${{ env.RELEASE_ALT_FILE_PATH }}
+          retention-days: 14
+
+      - name: 10b. Simpan ke Artifacts (PCK / Windows)
+        if: env.BUILD_MODE != 'full_apk'
+        uses: actions/upload-artifact@v4
+        with:
+          name: OperasiDaulat-${{ env.RELEASE_TAG }}
+          path: ${{ env.RELEASE_FILE_PATH }}
           retention-days: 14

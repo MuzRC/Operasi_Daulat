@@ -41,8 +41,10 @@ MAKLUMAT PROJEK & KEPUTUSAN REKA BENTUK
 ================================================================
 STATUS SEMAKAN ARAHAN KEKAL #8 (SISTEM KEMAS KINI DALAM APP)
 ================================================================
-- Status semasa (Fasa 8B — V1.0 FINAL):
-  * Tiada perubahan diperlukan pada modul updater dalam Fasa 8B.
+- Status semasa (Hotfix CI: .gdignore & Split ABI):
+  * Tiada perubahan diperlukan pada modul updater (UpdateChecker.gd,
+    OperasiDaulatUpdaterPlugin.java, DownloadCompleteReceiver.java,
+    OdUpdaterFileProvider.java, od_file_paths.xml).
   * Butang manual "SEMAK KEMAS KINI" / "CHECK UPDATE" dalam Menu Utama aktif dan
     tersambung ke UpdateChecker.gd + plugin Android native v2 (Fasa 2):
     - DownloadManager (muat turun berterusan latar belakang walau skrin off).
@@ -51,15 +53,16 @@ STATUS SEMAKAN ARAHAN KEKAL #8 (SISTEM KEMAS KINI DALAM APP)
       semakan izin REQUEST_INSTALL_PACKAGES + sambung auto-install pada onMainResume(),
       serta debounce 2.5s bagi elak install freeze.
     - Pemuat patch ringan .pck + pembersihan automatik jika APK baharu dipasang.
-  * Pengesahan akhir: perlu diuji melalui GitHub Actions (Step 5a Gradle overlay,
-    Step 5b semakan sintaks GDScript, Step 7 export APK) serta ujian pemasangan atas telefon Android.
+  * Pengesahan akhir: perlu diuji melalui GitHub Actions (Step 5a Gradle overlay +
+    .gdignore, Step 5b semakan sintaks GDScript, Step 7 export Split APK arm64-v8a /
+    armeabi-v7a) serta ujian pemasangan atas telefon Android.
 
 ================================================================
 STRUKTUR POKOK FAIL PROJEK (LENGKAP — FASA 8B / V1.0 FINAL)
 ================================================================
 Operasi_Daulat/
 ├── .github/workflows/
-│   └── build-apk.yml                                          [Fasa 2]
+│   └── build-apk.yml                                          [Hotfix CI — .gdignore, Split ABI bersih, Release/Artifact pck/win]
 ├── android_updater_overlay/
 │   ├── java/com/muzrc/operasidaulat/
 │   │   ├── DownloadCompleteReceiver.java                      [Fasa 2]
@@ -125,11 +128,11 @@ Operasi_Daulat/
 │       ├── WeatherController.gd                               [Fasa 4A]
 │       └── WorldSandbox.gd                                    [Fasa 4A]
 ├── tools/
-│   └── apply_android_updater_overlay.py                       [Hotfix CI — Guna OdUpdaterFileProvider]
+│   └── apply_android_updater_overlay.py                       [Hotfix CI — +ensure_gdignore & clean_stray_imports]
 ├── .gitignore                                                 [Fasa 2]
-├── export_presets.cfg                                         [Hotfix CI — compress=true & exclude]
+├── export_presets.cfg                                         [Hotfix CI — exclude_filter dwi-format]
 ├── icon.svg                                                   [Fasa 1A]
-├── PANDUAN_HANDOFF_AI.txt                                     [Fasa 8B — Dikemaskini]
+├── PANDUAN_HANDOFF_AI.txt                                     [Hotfix CI — Dikemaskini (.gdignore)]
 ├── project.godot                                              [Fasa 1B]
 ├── README.md                                                  [Fasa 1A]
 └── version.json                                               [Fasa 1A]
@@ -161,32 +164,40 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP — SEMUA SELESAI!)
   * Kemaskini MissionDatabase.gd (muat Zone01Data–Zone10Data -> 70/70 misi!), SaveManager.gd (rekod Best Wave Last Stand), TouchHUD.gd (show_last_stand_over), MissionRunner.gd (radio tamat kempen Z10_S4), MainMenu.gd (butang MOD LAST STAND terus buka last_stand.tscn), GameConfig.gd (V1.0 FINAL) & Localization.gd (761 kunci BM/EN sepadan).
 
 - Hotfix CI Step 5b (Operasi_Daulat_Fix_TouchHUD.zip — Selesai Dijana):
-  * scripts/fps/TouchHUD.gd: Buang baris tersalah indent `_throw_finger_idx = -1` pada baris 428 di dalam blok `if idx == _sprint_finger_idx:` (punca Parse Error: Expected statement, found "Indent" instead pada L429) dan pindahkan reset `_throw_finger_idx = -1` ke dalam `_on_pause_pressed()`.
-  * Audit indentasi & blok dijalankan ke atas kesemua 39 fail `.gd` (tiada ralat indentasi lain ditemui).
+  * scripts/fps/TouchHUD.gd: Buang baris tersalah indent `_throw_finger_idx = -1` pada baris 428 di dalam blok `if idx == _sprint_finger_idx:` (punca Parse Error pada L429) dan pindahkan reset `_throw_finger_idx = -1` ke dalam `_on_pause_pressed()`.
 
 - Hotfix CI Step 7 Manifest Merger (Operasi_Daulat_Fix_FileProvider.zip — Selesai Dijana):
-  * Step 5b (semua skrip GDScript & babak .tscn) disahkan LULUS selepas Fix_TouchHUD!
-  * Punca ralat :processStandardReleaseMainManifest: godot-lib.template_release.aar sudah mengisytiharkan androidx.core.content.FileProvider (${applicationId}.fileprovider + @xml/godot_provider_paths), jadi provider updater tidak boleh berkongsi android:name yang sama.
-  * Penyelesaian bersih tanpa sentuh FileProvider bawaan Godot: tambah subkelas OdUpdaterFileProvider.java (extends FileProvider) & kemas kini tools/apply_android_updater_overlay.py supaya guna com.muzrc.operasidaulat.OdUpdaterFileProvider (authorities kekal ${applicationId}.odupdater.fileprovider, resource kekal @xml/od_file_paths).
+  * Tambah subkelas OdUpdaterFileProvider.java & kemas kini tools/apply_android_updater_overlay.py supaya tidak bertembung dengan FileProvider bawaan Godot.
 
 - Hotfix CI Split APK & Mampatan (Operasi_Daulat_Fix_Split_APK.zip — Selesai Dijana):
   * export_presets.cfg: Aktifkan gradle_build/compress_native_libraries=true & exclude_filter overlay/tools pada preset Android.
-  * .github/workflows/build-apk.yml: Bina asing-asing OperasiDaulat-vX.Y.Z-arm64-v8a-signed.apk (utama untuk version.json) & OperasiDaulat-vX.Y.Z-armeabi-v7a-signed.apk, lalu muat naik dua-dua ke GitHub Releases & Artifacts.
+  * .github/workflows/build-apk.yml: Bina asing-asing OperasiDaulat-vX.Y.Z-arm64-v8a-signed.apk (utama untuk version.json) & OperasiDaulat-vX.Y.Z-armeabi-v7a-signed.apk.
+
+- Hotfix CI Step 7 Resource Merger & Split ABI (Operasi_Daulat_Fix_Gdignore.zip — Selesai Dijana):
+  * Pengesahan repo lokal bersih (tiada folder android/ dalam Git).
+  * Punca ralat :mergeStandardReleaseResources (6 fail mipmap*/icon_foreground.webp.import): Langkah 5 (--import) mengimbas android/build/res/ kerana ketiadaan penanda .gdignore.
+  * .github/workflows/build-apk.yml:
+    - Langkah 5a: Cipta android/.gdignore & android/build/.gdignore terus selepas ekstrak android_source.zip.
+    - Langkah 5: Tambah pembersihan keselamatan fail *.import dalam android/build/*/res/* selepas --import & pastikan penanda .gdignore kekal.
+    - Langkah 7: Tambah fungsi reset_android_template() supaya binaan ABI kedua (armeabi-v7a) bermula dari android_source.zip & overlay bersih tanpa baki arm64-v8a, serta cetak ringkasan ABI yang disahkan dalam setiap APK.
+    - Langkah 8a/8a-pck & 10/10b: Asingkan langkah muat naik GitHub Release & Artifacts mengikut mod supaya tiada laluan kosong (RELEASE_ALT_FILE_PATH) bagi mod pck_patch dan windows_exe.
+  * tools/apply_android_updater_overlay.py: Tambah fungsi ensure_gdignore() dan clean_stray_imports() (idempotent) sebelum menyuntik fail Java, XML & Manifest.
+  * export_presets.cfg: Kemas kini exclude_filter pada preset Android & AndroidPatch kepada dwi-format (android/*,res://android/*,android_updater_overlay/*,res://android_updater_overlay/*,tools/*,res://tools/*).
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak Operasi_Daulat_Fix_Split_APK.zip, push ke GitHub (MuzRC/Operasi_Daulat) & jalankan workflow full_apk untuk sahkan saiz APK turun & pemasangan di telefon.
+- Menunggu pengguna ekstrak Operasi_Daulat_Fix_Gdignore.zip, push ke GitHub (MuzRC/Operasi_Daulat) & jalankan workflow full_apk untuk sahkan :mergeStandardReleaseResources lulus, semak log ABI/saiz kedua-dua APK (arm64-v8a & armeabi-v7a), dan uji pemasangan di telefon.
 
 [DALAM PERANCANGAN]
 - Ujian lapangan pasca-V1.0 pada peranti Android (balancing damage/HP bos, prestasi FPS pada cuaca ribut, pengujian updater DownloadManager & auto-install) serta sebarang kemas kini/tampalan kecil .pck jika ada maklum balas pemain.
 
 ================================================================
-PANDUAN TERMUX FINAL (PULL + REBASE + UNZIP 8B + COMMIT & PUSH SEKALI!)
+PANDUAN TERMUX FINAL (PULL + REBASE + UNZIP + COMMIT & PUSH)
 ================================================================
-# Ekstrak & push hotfix Split APK (tanpa git clone):
-cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fix_Split_APK.zip -d ~/Operasi_Daulat && git status && git add -A && (git diff --cached --quiet || git commit -m "perf(ci): aktifkan mampatan native & split APK arm64-v8a / armeabi-v7a") && git pull --rebase --autostash origin main && git push origin main
+# Ekstrak & push hotfix .gdignore & Split ABI (tanpa git clone):
+cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fix_Gdignore.zip -d ~/Operasi_Daulat && git status && git add -A && (git diff --cached --quiet || git commit -m "fix(ci): tambah .gdignore, buang *.import & asingkan binaan Split ABI bersih") && git pull --rebase --autostash origin main && git push origin main
 
 # (Jika AI perlukan fail untuk disemak selepas ujian Actions, salin ke folder Download):
 # cp ~/Operasi_Daulat/<laluan_fail> ~/storage/downloads/
 ================================================================
-KEMASKINI TERAKHIR: 2026-12-20 (Hotfix CI: Split APK arm64/v7a & compress)
+KEMASKINI TERAKHIR: 2026-12-20 (Hotfix CI: .gdignore, buang *.import, Split ABI bersih & pck/win upload)
 ================================================================
