@@ -22,6 +22,13 @@ var _flashlight_active: bool = false
 var _ads_active: bool = false
 var _is_night: bool = false
 var _kills_count: int = 0
+var _sandbox_mode: bool = false
+var _scope_active: bool = false
+var _flash_blind_alpha: float = 0.0
+var _throw_kind: String = "grenade"
+var _throw_count: int = 3
+var _att_summary: String = "STD"
+var _throw_finger_idx: int = -1
 var _dmg_popups: Array[Dictionary] = []
 
 # Keadaan sentuhan multitouch
@@ -48,6 +55,10 @@ var _rect_flash: Rect2 = Rect2()
 var _rect_nvg: Rect2 = Rect2()
 var _rect_time: Rect2 = Rect2()
 var _rect_pause: Rect2 = Rect2()
+var _rect_throw: Rect2 = Rect2()
+var _rect_throw_cycle: Rect2 = Rect2()
+var _rect_sb_weapon: Rect2 = Rect2()
+var _rect_sb_att: Rect2 = Rect2()
 
 var _ammo_text: String = "30 / 180"
 var _weapon_text: String = "AR-16 Daulat"
@@ -88,6 +99,10 @@ func bind_player(p_node: CharacterBody3D) -> void:
 	_player.connect("ads_changed", _on_ads_changed)
 	_player.connect("flashlight_changed", _on_flashlight_changed)
 	_player.connect("nvg_changed", _on_nvg_changed)
+	_player.connect("throwable_changed", _on_throwable_changed)
+	_player.connect("optic_scope_changed", _on_optic_scope_changed)
+	_player.connect("flash_blind_triggered", _on_flash_blind_triggered)
+	_player.connect("weapon_info_changed", _on_weapon_info_changed)
 	_player.connect("pause_requested", _on_pause_pressed)
 
 func set_night_state(night_flag: bool) -> void:
@@ -95,6 +110,10 @@ func set_night_state(night_flag: bool) -> void:
 	if _btn_time != null:
 		_btn_time.text = Localization.t("hud_btn_day") if _is_night else Localization.t("hud_btn_night")
 	queue_redraw()
+
+func set_sandbox_mode(enabled: bool) -> void:
+	_sandbox_mode = enabled
+	_recompute_layout()
 
 func reset_score() -> void:
 	_kills_count = 0
@@ -129,6 +148,8 @@ func _recompute_layout() -> void:
 		_rect_crouch = Rect2(rx - act_sz - 22.0, ry - act_sz - 4.0, act_sz, act_sz)
 		_rect_reload = Rect2(rx - act_sz * 2.0 - 40.0, ry + 18.0, act_sz, act_sz)
 		_rect_switch = Rect2(w - pad - 170.0 * sc, h - pad - fire_sz - act_sz - 98.0 * sc, 170.0 * sc, 46.0 * sc)
+		_rect_throw = Rect2(_rect_reload.position.x, _rect_crouch.position.y, act_sz, act_sz)
+		_rect_throw_cycle = Rect2(_rect_switch.position.x - 108.0 * sc - 10.0, _rect_switch.position.y, 108.0 * sc, 46.0 * sc)
 	else:
 		_rect_joy_zone = Rect2(w * 0.58, h * 0.34, w * 0.42, h * 0.66)
 		_joy_center = Vector2(w - pad - _joy_radius - 30.0, h - pad - _joy_radius - 20.0)
@@ -142,12 +163,16 @@ func _recompute_layout() -> void:
 		_rect_crouch = Rect2(lx + fire_sz + 22.0, ly - act_sz - 4.0, act_sz, act_sz)
 		_rect_reload = Rect2(lx + fire_sz + act_sz + 40.0, ly + 18.0, act_sz, act_sz)
 		_rect_switch = Rect2(pad, h - pad - fire_sz - act_sz - 98.0 * sc, 170.0 * sc, 46.0 * sc)
+		_rect_throw = Rect2(_rect_reload.position.x, _rect_crouch.position.y, act_sz, act_sz)
+		_rect_throw_cycle = Rect2(_rect_switch.end.x + 10.0, _rect_switch.position.y, 108.0 * sc, 46.0 * sc)
 
 	# Baris atas: Lampu, NVG, Siang/Malam & Pause
 	_rect_pause = Rect2(w - pad - 56.0, 14.0, 56.0, 44.0)
 	_rect_time = Rect2(_rect_pause.position.x - sm_w - 8.0, 14.0, sm_w, 44.0)
 	_rect_nvg = Rect2(_rect_time.position.x - 66.0, 14.0, 58.0, 44.0)
 	_rect_flash = Rect2(_rect_nvg.position.x - 66.0, 14.0, 58.0, 44.0)
+	_rect_sb_weapon = Rect2(24.0, 56.0, 118.0, 34.0)
+	_rect_sb_att = Rect2(150.0, 56.0, 128.0, 34.0)
 	queue_redraw()
 
 func _input(event: InputEvent) -> void:
@@ -173,6 +198,19 @@ func _handle_touch_event(idx: int, pos: Vector2, pressed: bool) -> void:
 			return
 		if _rect_time.has_point(pos):
 			toggle_time_requested.emit()
+			return
+		if _sandbox_mode and _rect_sb_weapon.has_point(pos):
+			_player.call("cycle_sandbox_weapon")
+			return
+		if _sandbox_mode and _rect_sb_att.has_point(pos):
+			_player.call("cycle_sandbox_attachments")
+			return
+		if _rect_throw_cycle.has_point(pos):
+			_player.call("cycle_throwable")
+			return
+		if _rect_throw.has_point(pos):
+			_throw_finger_idx = idx
+			_player.call("throw_tactical")
 			return
 		if _rect_switch.has_point(pos):
 			_player.call("switch_weapon", -1)
@@ -215,8 +253,11 @@ func _handle_touch_event(idx: int, pos: Vector2, pressed: bool) -> void:
 		if idx == _ads_finger_idx:
 			_ads_finger_idx = -1
 			_player.call("set_ads_touch", false)
+		if idx == _throw_finger_idx:
+			_throw_finger_idx = -1
 		if idx == _sprint_finger_idx:
 			_sprint_finger_idx = -1
+		_throw_finger_idx = -1
 			_player.call("set_sprint_touch", false)
 		if idx == _look_finger_idx:
 			_look_finger_idx = -1
@@ -238,6 +279,8 @@ func _update_joystick(pos: Vector2) -> void:
 func _process(delta: float) -> void:
 	if _hit_timer > 0.0:
 		_hit_timer = maxf(0.0, _hit_timer - delta)
+	if _flash_blind_alpha > 0.0:
+		_flash_blind_alpha = maxf(0.0, _flash_blind_alpha - delta * 0.42)
 	for i: int in range(_dmg_popups.size() - 1, -1, -1):
 		var pop: Dictionary = _dmg_popups[i]
 		var ttl: float = float(pop["ttl"]) - delta
@@ -268,9 +311,12 @@ func _draw() -> void:
 	# Kompas & maklumat atas
 	_draw_top_bar(w, font_obj)
 
-	# Crosshair & Hit Marker
+	# Scope 4x overlay apabila membidik dengan optic scope_4x
 	var center: Vector2 = Vector2(w * 0.5, h * 0.5)
-	_draw_crosshair(center)
+	if _scope_active:
+		_draw_scope_overlay(w, h, center)
+	else:
+		_draw_crosshair(center)
 	if _hit_timer > 0.0 and SaveManager.get_setting_bool("hit_marker_enabled", true):
 		_draw_hit_marker(center)
 
@@ -306,6 +352,13 @@ func _draw() -> void:
 
 	_draw_rect_btn(_rect_sprint, Localization.t("hud_btn_sprint"), Color(0.14, 0.22, 0.19, 0.62 * alpha), _sprint_finger_idx != -1, font_obj, 12)
 	var sw_label: String = "%s\n%s" % [_weapon_text, Localization.t("hud_reloading") if _reloading_flag else _ammo_text]
+	var throw_short: String = Localization.t("hud_throw_frag") if _throw_kind == "grenade" else (Localization.t("hud_throw_smoke") if _throw_kind == "smoke" else Localization.t("hud_throw_flash"))
+	_draw_circle_btn(_rect_throw, "%s\n%d" % [Localization.t("hud_btn_throw"), _throw_count], Color(0.56, 0.34, 0.14, 0.72 * alpha), _throw_finger_idx != -1, font_obj, 11)
+	_draw_rect_btn(_rect_throw_cycle, "%s (%d)" % [throw_short, _throw_count], Color(0.16, 0.22, 0.20, 0.72 * alpha), false, font_obj, 11)
+	if _sandbox_mode:
+		_draw_rect_btn(_rect_sb_weapon, Localization.t("hud_sb_weapon"), Color(0.16, 0.26, 0.22, 0.78 * alpha), false, font_obj, 11)
+		_draw_rect_btn(_rect_sb_att, Localization.t("hud_sb_att"), Color(0.28, 0.24, 0.14, 0.78 * alpha), false, font_obj, 11)
+		draw_string(font_obj, Vector2(24.0, 108.0), _att_summary, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.94, 0.75, 0.30, 0.90))
 	_draw_rect_btn(_rect_switch, sw_label, Color(0.10, 0.16, 0.15, 0.72 * alpha), false, font_obj, 12)
 
 	_draw_rect_btn(_rect_flash, Localization.t("hud_btn_flash"), Color(0.14, 0.22, 0.19, 0.70 * alpha), _flashlight_active, font_obj, 12)
@@ -314,8 +367,11 @@ func _draw() -> void:
 	_draw_rect_btn(_rect_time, time_lbl, Color(0.14, 0.20, 0.24, 0.72 * alpha), _is_night, font_obj, 12)
 	_draw_rect_btn(_rect_pause, "||", Color(0.22, 0.22, 0.20, 0.78 * alpha), false, font_obj, 16)
 
+	if _flash_blind_alpha > 0.01:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 1.0, 0.97, clampf(_flash_blind_alpha, 0.0, 0.92)), true)
+
 	if _is_desktop:
-		_draw_centered_text(font_obj, w * 0.5, h - 10.0, "PC: WASD | Mouse | LMB Fire | RMB ADS | R Reload | C Crouch | F Flash | N NVG | T Day/Night | Esc Pause", 12, Color(0.82, 0.88, 0.85, 0.70))
+		_draw_centered_text(font_obj, w * 0.5, h - 10.0, "PC: WASD | LMB Fire | RMB ADS | R Reload | G Throw | X Cycle | B Weapon | V Attach | F Light | N NVG | T Time", 12, Color(0.82, 0.88, 0.85, 0.70))
 
 func _draw_centered_text(font_obj: Font, center_x: float, baseline_y: float, txt: String, fsz: int, col: Color) -> void:
 	var tw: float = font_obj.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
@@ -375,6 +431,26 @@ func _draw_crosshair(c: Vector2) -> void:
 		draw_line(c + Vector2(0.0, -gap - ln), c + Vector2(0.0, -gap), col, 2.0)
 		draw_line(c + Vector2(0.0, gap), c + Vector2(0.0, gap + ln), col, 2.0)
 
+func _draw_scope_overlay(w: float, h: float, c: Vector2) -> void:
+	var r: float = minf(w, h) * 0.43
+	var mask_col: Color = Color(0.02, 0.03, 0.03, 0.96)
+	# Empat blok tepi vignette ringkas di sekeliling bulatan skop
+	draw_rect(Rect2(0.0, 0.0, maxf(0.0, c.x - r), h), mask_col, true)
+	draw_rect(Rect2(c.x + r, 0.0, maxf(0.0, w - (c.x + r)), h), mask_col, true)
+	draw_rect(Rect2(c.x - r, 0.0, r * 2.0, maxf(0.0, c.y - r)), mask_col, true)
+	draw_rect(Rect2(c.x - r, c.y + r, r * 2.0, maxf(0.0, h - (c.y + r))), mask_col, true)
+	draw_arc(c, r, 0.0, TAU, 64, Color(0.05, 0.07, 0.07, 1.0), 16.0, true)
+	draw_arc(c, r - 6.0, 0.0, TAU, 64, Color(0.32, 0.56, 0.46, 0.55), 1.5, true)
+	# Garis mil-dot taktikal
+	var line_col: Color = Color(0.10, 0.14, 0.12, 0.92)
+	draw_line(Vector2(c.x - r, c.y), Vector2(c.x + r, c.y), line_col, 1.6)
+	draw_line(Vector2(c.x, c.y - r), Vector2(c.x, c.y + r), line_col, 1.6)
+	for m: int in [-3, -2, -1, 1, 2, 3]:
+		var off: float = float(m) * (r * 0.18)
+		draw_line(Vector2(c.x + off, c.y - 6.0), Vector2(c.x + off, c.y + 6.0), line_col, 1.5)
+		draw_line(Vector2(c.x - 6.0, c.y + off), Vector2(c.x + 6.0, c.y + off), line_col, 1.5)
+	draw_circle(c, 3.0, Color(0.98, 0.24, 0.22, 0.95))
+
 func _draw_hit_marker(c: Vector2) -> void:
 	var a: float = clampf(_hit_timer / 0.16, 0.0, 1.0)
 	var col: Color = Color(0.96, 0.96, 0.96, a)
@@ -395,7 +471,13 @@ func _draw_circle_btn(rect: Rect2, label_txt: String, bg_col: Color, active: boo
 	var fill: Color = bg_col.lightened(0.22) if active else bg_col
 	draw_circle(ctr, rad, fill)
 	draw_arc(ctr, rad, 0.0, TAU, 32, border, 2.2, true)
-	_draw_centered_text(font_obj, ctr.x, ctr.y + float(fsz) * 0.35, label_txt, fsz, Color(0.95, 0.97, 0.96, 0.95))
+	var lines: PackedStringArray = label_txt.split("\n")
+	if lines.size() == 1:
+		_draw_centered_text(font_obj, ctr.x, ctr.y + float(fsz) * 0.35, lines[0], fsz, Color(0.95, 0.97, 0.96, 0.95))
+	else:
+		var ys: float = ctr.y - float(lines.size() - 1) * float(fsz) * 0.55 + float(fsz) * 0.3
+		for i: int in range(lines.size()):
+			_draw_centered_text(font_obj, ctr.x, ys + float(i) * (float(fsz) + 3.0), lines[i], fsz, Color(0.95, 0.97, 0.96, 0.95))
 
 func _draw_rect_btn(rect: Rect2, label_txt: String, bg_col: Color, active: bool, font_obj: Font, fsz: int) -> void:
 	var border: Color = Color(0.96, 0.78, 0.28, 0.95) if active else Color(0.40, 0.56, 0.50, 0.72)
@@ -555,6 +637,19 @@ func _on_flashlight_changed(active: bool) -> void:
 
 func _on_nvg_changed(active: bool) -> void:
 	_nvg_active = active
+
+func _on_throwable_changed(kind: String, count: int) -> void:
+	_throw_kind = kind
+	_throw_count = count
+
+func _on_optic_scope_changed(is_scoped: bool, _optic_id: String) -> void:
+	_scope_active = is_scoped
+
+func _on_flash_blind_triggered(intensity: float) -> void:
+	_flash_blind_alpha = maxf(_flash_blind_alpha, intensity)
+
+func _on_weapon_info_changed(_weapon_id: String, summary: String) -> void:
+	_att_summary = summary
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:

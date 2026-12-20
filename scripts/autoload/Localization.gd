@@ -28,10 +28,10 @@ const STRINGS_MS: Dictionary = {
 	"menu_diag": "INFO PERANTI & DIAGNOSTIK",
 	"menu_card_title": "RINGKASAN BINAAN",
 	"menu_card_body": "• Kempen: %d Zon × %d Misi (%d rangka misi)\n• Pecahan: %d Cerita + %d Kontrak / Zon\n• Senjata Berdaftar: %d jenis (Armory Fasa 5)\n• Enjin: Godot 4.6 (%s)\n• Dwi-Bahasa: Aktif (BM / EN)\n• Auto-Update Native: Aktif (Fasa 2)",
-	"menu_footer": "Fasa 3A aktif • Pengawal FPS, HUD sentuh multitouch, giroskop, auto-aim/auto-fire, lampu suluh, NVG & Lapang Sasar sedia diuji.",
+	"menu_footer": "Fasa 3B aktif • 6 model senjata low-poly berlapis, aksesori (red dot/holo/skop 4x/suppressor/grip/laser/ext-mag) & bom tangan/asap/flashbang sedia diuji.",
 	# Modal Menu Utama
 	"modal_play_title": "KEMPEN — OPERASI DAULAT",
-	"modal_play_body": "Rangka data %d Zon × %d Misi (%d Cerita + %d Kontrak unik) sudah disediakan dalam MissionDatabase.\n\n• Fasa 3A: AKTIF — tekan BUKA LAPANG SASAR untuk uji kawalan FPS, giroskop, lampu & NVG!\n• Fasa 3B: Model senjata low-poly berdetil & alat taktikal\n• Fasa 4A–4B: MapBuilder modular, 5 jenis AI & CampaignManager\n• Fasa 6A: Zon 1 (Pesisir & Jeti — 7 misi handcrafted pertama)",
+	"modal_play_body": "Rangka data %d Zon × %d Misi (%d Cerita + %d Kontrak unik) sudah disediakan dalam MissionDatabase.\n\n• Fasa 3A–3B: AKTIF — tekan BUKA LAPANG SASAR untuk uji 6 senjata berdetil, aksesori & alat balingan!\n• Fasa 4A–4B: MapBuilder modular, 5 jenis AI & CampaignManager\n• Fasa 6A: Zon 1 (Pesisir & Jeti — 7 misi handcrafted pertama)",
 	"modal_armory_title": "ARMORY & UPGRADE SENJATA",
 	"modal_armory_body": "Rangka data %d senjata (Mula: Pistol Taktikal + Assault Rifle; Buka Kunci: SMG, Shotgun, DMR, Battle Rifle) serta slot naik taraf sudah didaftarkan.\n\nPaparan 3D berpusing & kedai upgrade dijadualkan pada Fasa 5.",
 	"modal_last_stand_title": "MOD LAST STAND",
@@ -171,10 +171,17 @@ const STRINGS_MS: Dictionary = {
 	"hud_reloading": "MENGISI...",
 	"hud_hits_label": "TUMBANG",
 	"pause_title": "PERMAINAN DIJEDA",
-	"pause_sandbox_note": "Lapang Sasar Ujian (Fasa 3A) — Model senjata berdetil masuk di Fasa 3B. Tetapan boleh diubah di Menu Utama.",
+	"pause_sandbox_note": "Lapang Sasar Ujian (Fasa 3B) — Gunakan butang SENJATA & AKSESORI di kiri atas untuk uji semua 6 senjata dan aksesori.",
 	"pause_resume": "SAMBUNG",
 	"pause_restart": "MULA SEMULA SASARAN",
-	"pause_main_menu": "KEMBALI KE MENU UTAMA"
+	"pause_main_menu": "KEMBALI KE MENU UTAMA",
+	# Fasa 3B — Model Senjata Berdetil & Alat Taktikal
+	"hud_btn_throw": "BOM",
+	"hud_throw_frag": "FRAG",
+	"hud_throw_smoke": "ASAP",
+	"hud_throw_flash": "FLASH",
+	"hud_sb_weapon": "SENJATA >",
+	"hud_sb_att": "AKSESORI >"
 }
 
 const STRINGS_EN: Dictionary = {
@@ -199,10 +206,10 @@ const STRINGS_EN: Dictionary = {
 	"menu_diag": "DEVICE INFO & DIAGNOSTICS",
 	"menu_card_title": "BUILD SUMMARY",
 	"menu_card_body": "• Campaign: %d Zones × %d Missions (%d mission slots)\n• Split: %d Story + %d Contracts / Zone\n• Registered Weapons: %d types (Armory Phase 5)\n• Engine: Godot 4.6 (%s)\n• Bilingual UI: Active (BM / EN)\n• Native Auto-Update: Active (Phase 2)",
-	"menu_footer": "Phase 3A active • FPS controller, multitouch HUD, gyro, auto-aim/auto-fire, flashlight, NVG & Firing Range ready to test.",
+	"menu_footer": "Phase 3B active • 6 detailed low-poly weapons, attachments (red dot/holo/4x scope/suppressor/grip/laser/ext-mag) & frag/smoke/flashbang ready.",
 	# Main Menu Modals
 	"modal_play_title": "CAMPAIGN — OPERASI DAULAT",
-	"modal_play_body": "The %d-Zone × %d-Mission data schema (%d Story + %d unique Contracts) is registered in MissionDatabase.\n\n• Phase 3A: ACTIVE — tap OPEN TEST RANGE to test FPS controls, gyro, light & NVG!\n• Phase 3B: Detailed low-poly weapons & tactical throwables\n• Phase 4A–4B: Modular MapBuilder, 5 AI roles & CampaignManager\n• Phase 6A: Zone 1 (Coastal Pier — first 7 handcrafted missions)",
+	"modal_play_body": "The %d-Zone × %d-Mission data schema (%d Story + %d unique Contracts) is registered in MissionDatabase.\n\n• Phase 3A–3B: ACTIVE — tap OPEN TEST RANGE to test all 6 detailed weapons, attachments & throwables!\n• Phase 4A–4B: Modular MapBuilder, 5 AI roles & CampaignManager\n• Phase 6A: Zone 1 (Coastal Pier — first 7 handcrafted missions)",
 	"modal_armory_title": "ARMORY & WEAPON UPGRADE",
 	"modal_armory_body": "The %d-weapon data schema (Starter: Tactical Pistol + Assault Rifle; Unlock: SMG, Shotgun, DMR, Battle Rifle) and upgrade slots are ready.\n\nRotating 3D showcase & upgrade shop scheduled for Phase 5.",
 	"modal_last_stand_title": "LAST STAND MODE",
@@ -342,10 +349,17 @@ const STRINGS_EN: Dictionary = {
 	"hud_reloading": "RELOADING...",
 	"hud_hits_label": "KO",
 	"pause_title": "PAUSED",
-	"pause_sandbox_note": "Firing Range Sandbox (Phase 3A) — Detailed low-poly weapons arrive in Phase 3B. Settings are in Main Menu.",
+	"pause_sandbox_note": "Firing Range Sandbox (Phase 3B) — Use WEAPON & ATTACH buttons top-left to test all 6 weapons and attachments.",
 	"pause_resume": "RESUME",
 	"pause_restart": "RESET RANGE",
-	"pause_main_menu": "RETURN TO MAIN MENU"
+	"pause_main_menu": "RETURN TO MAIN MENU",
+	# Phase 3B — Detailed Weapons & Tactical Throwables
+	"hud_btn_throw": "THROW",
+	"hud_throw_frag": "FRAG",
+	"hud_throw_smoke": "SMOKE",
+	"hud_throw_flash": "FLASH",
+	"hud_sb_weapon": "WEAPON >",
+	"hud_sb_att": "ATTACH >"
 }
 
 func get_language() -> String:

@@ -19,6 +19,8 @@ var _strafe_phase: float = 0.0
 var _respawn_timer: float = 0.0
 var _flash_timer: float = 0.0
 var _fall_progress: float = 0.0
+var _stun_timer: float = 0.0
+var _stun_ring: MeshInstance3D
 
 var _pivot: Node3D
 var _body_col: StaticBody3D
@@ -141,6 +143,22 @@ func _build_visual_and_hitboxes() -> void:
 	_hp_fill_mesh.position = Vector3(0.0, 2.02, 0.006)
 	_pivot.add_child(_hp_fill_mesh)
 
+	# Gegelung pening kuning apabila terkena Flashbang
+	var stun_mat: StandardMaterial3D = StandardMaterial3D.new()
+	stun_mat.albedo_color = Color(1.0, 0.90, 0.25, 1.0)
+	stun_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_stun_ring = MeshInstance3D.new()
+	var torus: TorusMesh = TorusMesh.new()
+	torus.inner_radius = 0.22
+	torus.outer_radius = 0.28
+	torus.rings = 14
+	torus.ring_segments = 8
+	_stun_ring.mesh = torus
+	_stun_ring.material_override = stun_mat
+	_stun_ring.position = Vector3(0.0, 2.22, 0.0)
+	_stun_ring.visible = false
+	_pivot.add_child(_stun_ring)
+
 	# Hitbox Badan (Layer 3 -> bit value 4)
 	_body_col = StaticBody3D.new()
 	_body_col.collision_layer = 4
@@ -182,7 +200,15 @@ func _make_mat(col: Color, rough: float, metal: float, track_flash: bool) -> Sta
 	return m
 
 func _process(delta: float) -> void:
-	if strafe_enabled and is_alive:
+	if _stun_timer > 0.0 and is_alive:
+		_stun_timer = maxf(0.0, _stun_timer - delta)
+		if _stun_ring != null:
+			_stun_ring.visible = _stun_timer > 0.0
+			_stun_ring.rotation.y += delta * 6.5
+		_pivot.rotation.z = sin(_stun_timer * 14.0) * 0.09
+		if _stun_timer <= 0.0:
+			_pivot.rotation.z = 0.0
+	elif strafe_enabled and is_alive:
 		_strafe_phase += delta * strafe_speed
 		position.x = _base_pos.x + sin(_strafe_phase) * strafe_range
 
@@ -203,6 +229,13 @@ func get_aim_point() -> Vector3:
 
 func is_target_alive() -> bool:
 	return is_alive
+
+func apply_stun(duration: float) -> void:
+	if not is_alive:
+		return
+	_stun_timer = maxf(_stun_timer, duration)
+	if _stun_ring != null:
+		_stun_ring.visible = true
 
 func apply_damage(amount: float, _is_headshot: bool) -> bool:
 	if not is_alive:
@@ -251,7 +284,11 @@ func _reset_state() -> void:
 	current_hp = max_hp
 	is_alive = true
 	_fall_progress = 0.0
+	_stun_timer = 0.0
 	_pivot.rotation.x = 0.0
+	_pivot.rotation.z = 0.0
+	if _stun_ring != null:
+		_stun_ring.visible = false
 	_body_shape.disabled = false
 	_head_shape.disabled = false
 	_hp_fill_mesh.visible = true

@@ -197,6 +197,7 @@ func _spawn_player_and_hud() -> void:
 	var player_script: GDScript = load("res://scripts/fps/PlayerController.gd") as GDScript
 	_player = player_script.new() as CharacterBody3D
 	add_child(_player)
+	_player.set("sandbox_mode", true)
 	_player.call("set_spawn_transform", Vector3(0.0, 0.05, 8.0), 0.0)
 	_player.connect("nvg_changed", _on_nvg_changed)
 
@@ -208,6 +209,7 @@ func _spawn_player_and_hud() -> void:
 	_hud = hud_script.new() as Control
 	hud_layer.add_child(_hud)
 	_hud.call("bind_player", _player)
+	_hud.call("set_sandbox_mode", true)
 	_hud.connect("restart_requested", _on_restart_requested)
 	_hud.connect("toggle_time_requested", _on_toggle_time)
 	_hud.connect("return_menu_requested", _on_return_menu)
@@ -224,6 +226,9 @@ func _on_toggle_time() -> void:
 		_hud.call("set_night_state", _is_night)
 
 func _on_restart_requested() -> void:
+	for child: Node in get_children():
+		if child.is_in_group("active_throwable") or child.is_in_group("smoke_cloud") or child.name.begins_with("Throwable"):
+			child.queue_free()
 	_player.call("respawn")
 	if _hud != null:
 		_hud.call("reset_score")
