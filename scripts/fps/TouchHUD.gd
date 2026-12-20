@@ -287,9 +287,12 @@ func _recompute_layout() -> void:
 	var sm_h: float = 44.0 * sc
 	_joy_radius = 74.0 * sc
 
+	var joy_zone_half: float = _joy_radius * 1.85
 	if not left_hand:
-		_rect_joy_zone = Rect2(0.0, h * 0.34, w * 0.42, h * 0.66)
 		_joy_center = Vector2(pad + _joy_radius + 30.0, h - pad - _joy_radius - 20.0)
+		var jz_x_end: float = minf(w * 0.38, _joy_center.x + joy_zone_half)
+		var jz_y_start: float = maxf(h * 0.34, _joy_center.y - joy_zone_half)
+		_rect_joy_zone = Rect2(0.0, jz_y_start, jz_x_end, maxf(1.0, h - jz_y_start))
 		_rect_sprint = Rect2(_joy_center.x - 42.0 * sc, _joy_center.y - _joy_radius - 68.0 * sc, 84.0 * sc, 44.0 * sc)
 
 		var rx: float = w - pad - fire_sz
@@ -303,8 +306,10 @@ func _recompute_layout() -> void:
 		_rect_throw = Rect2(_rect_reload.position.x, _rect_crouch.position.y, act_sz, act_sz)
 		_rect_throw_cycle = Rect2(_rect_switch.position.x - 108.0 * sc - 10.0, _rect_switch.position.y, 108.0 * sc, 46.0 * sc)
 	else:
-		_rect_joy_zone = Rect2(w * 0.58, h * 0.34, w * 0.42, h * 0.66)
 		_joy_center = Vector2(w - pad - _joy_radius - 30.0, h - pad - _joy_radius - 20.0)
+		var jz_x_start: float = maxf(w * 0.62, _joy_center.x - joy_zone_half)
+		var jz_y_start: float = maxf(h * 0.34, _joy_center.y - joy_zone_half)
+		_rect_joy_zone = Rect2(jz_x_start, jz_y_start, maxf(1.0, w - jz_x_start), maxf(1.0, h - jz_y_start))
 		_rect_sprint = Rect2(_joy_center.x - 42.0 * sc, _joy_center.y - _joy_radius - 68.0 * sc, 84.0 * sc, 44.0 * sc)
 
 		var lx: float = pad
@@ -377,8 +382,9 @@ func _handle_touch_event(idx: int, pos: Vector2, pressed: bool) -> void:
 			_player.call("cycle_throwable")
 			return
 		if _rect_throw.has_point(pos):
-			_throw_finger_idx = idx
-			_player.call("throw_tactical")
+			if _throw_finger_idx == -1:
+				_throw_finger_idx = idx
+				_player.call("throw_tactical")
 			return
 		if _rect_switch.has_point(pos):
 			_player.call("switch_weapon", -1)
@@ -393,20 +399,24 @@ func _handle_touch_event(idx: int, pos: Vector2, pressed: bool) -> void:
 			_player.call("toggle_crouch")
 			return
 		if _rect_sprint.has_point(pos):
-			_sprint_finger_idx = idx
-			_player.call("set_sprint_touch", true)
+			if _sprint_finger_idx == -1:
+				_sprint_finger_idx = idx
+				_player.call("set_sprint_touch", true)
 			return
 		if _rect_ads.has_point(pos):
-			_ads_finger_idx = idx
-			_player.call("set_ads_touch", true)
+			if _ads_finger_idx == -1:
+				_ads_finger_idx = idx
+				_player.call("set_ads_touch", true)
 			return
 		if _rect_fire.has_point(pos):
-			_fire_finger_idx = idx
-			_player.call("set_fire_touch", true)
+			if _fire_finger_idx == -1:
+				_fire_finger_idx = idx
+				_player.call("set_fire_touch", true)
 			return
-		if _rect_joy_zone.has_point(pos) and _joy_finger_idx == -1:
-			_joy_finger_idx = idx
-			_update_joystick(pos)
+		if _rect_joy_zone.has_point(pos):
+			if _joy_finger_idx == -1:
+				_joy_finger_idx = idx
+				_update_joystick(pos)
 			return
 		if _look_finger_idx == -1:
 			_look_finger_idx = idx
@@ -432,8 +442,8 @@ func _handle_touch_event(idx: int, pos: Vector2, pressed: bool) -> void:
 func _handle_drag_event(idx: int, pos: Vector2, rel: Vector2) -> void:
 	if idx == _joy_finger_idx:
 		_update_joystick(pos)
-	elif idx == _look_finger_idx or idx == _fire_finger_idx:
-		# Benarkan seret jari pada butang TEMBAK untuk aim sekali gus!
+	elif idx == _look_finger_idx:
+		# Asingkan butang TEMBAK sepenuhnya: seret kamera hanya guna kawasan look
 		_player.call("add_look_delta", rel)
 
 func _update_joystick(pos: Vector2) -> void:

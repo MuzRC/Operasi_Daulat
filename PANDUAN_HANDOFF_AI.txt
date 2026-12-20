@@ -112,7 +112,7 @@ Operasi_Daulat/
 │   │   ├── ProceduralWeaponBuilder.gd                         [Fasa 3B]
 │   │   ├── TacticalThrowable.gd                               [Fasa 5]
 │   │   ├── TargetDummy.gd                                     [Fasa 3B]
-│   │   └── TouchHUD.gd                                        [Hotfix CI — Fix indent L428]
+│   │   └── TouchHUD.gd                                        [Hotfix PCK — Asing joystick & tembak]
 │   ├── modes/
 │   │   └── LastStandMode.gd                                   [Fasa 8B — Baharu]
 │   ├── ui/
@@ -132,7 +132,7 @@ Operasi_Daulat/
 ├── .gitignore                                                 [Fasa 2]
 ├── export_presets.cfg                                         [Hotfix CI — exclude_filter dwi-format]
 ├── icon.svg                                                   [Fasa 1A]
-├── PANDUAN_HANDOFF_AI.txt                                     [Hotfix CI — Dikemaskini (.gdignore)]
+├── PANDUAN_HANDOFF_AI.txt                                     [Hotfix PCK — Dikemaskini (TouchHUD)]
 ├── project.godot                                              [Fasa 1B]
 ├── README.md                                                  [Fasa 1A]
 └── version.json                                               [Fasa 1A]
@@ -184,8 +184,16 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP — SEMUA SELESAI!)
   * tools/apply_android_updater_overlay.py: Tambah fungsi ensure_gdignore() dan clean_stray_imports() (idempotent) sebelum menyuntik fail Java, XML & Manifest.
   * export_presets.cfg: Kemas kini exclude_filter pada preset Android & AndroidPatch kepada dwi-format (android/*,res://android/*,android_updater_overlay/*,res://android_updater_overlay/*,tools/*,res://tools/*).
 
+- Hotfix Kawalan Sentuh / PCK (Operasi_Daulat_Fix_TouchHUD_Fire.zip — Selesai Dijana):
+  * scripts/fps/TouchHUD.gd:
+    - Buang `_fire_finger_idx` daripada `_handle_drag_event()` supaya butang TEMBAK hanya menembak tanpa memusing kamera apabila jari bergeser.
+    - Tambah semakan pengasingan indeks jari (`== -1` sambil kekal `return`) bagi `_rect_fire`, `_rect_ads`, `_rect_sprint`, `_rect_throw` dan `_rect_joy_zone` supaya sentuhan kedua tidak merampas kawalan joystick atau look kamera.
+    - Ketatkan kawasan sentuhan `_rect_joy_zone` kepada kotak berpad di sekeliling `_joy_center` (`_joy_radius * 1.85`, dihadkan max 38% lebar / mula >=34% tinggi; simetri untuk mod kidal) supaya sentuhan bebas di bahagian tengah-kiri terus menggerakkan kamera dan tidak mencetuskan joystick.
+  * PlayerController.gd disemak & tiada perubahan diperlukan (semua sentuhan diurus TouchHUD.gd, input tetikus telah tapis `DEVICE_ID_EMULATION`).
+  * Jenis keluaran: sesuai sebagai patch ringan `pck_patch` (hanya fail GDScript berubah) jika APK Godot 4.6 dengan plugin updater/pemuat .pck Fasa 2 sudah dipasang di telefon; guna `full_apk` jika APK baharu pasca-`Fix_Gdignore` belum dipasang.
+
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak Operasi_Daulat_Fix_Gdignore.zip, push ke GitHub (MuzRC/Operasi_Daulat) & jalankan workflow full_apk untuk sahkan :mergeStandardReleaseResources lulus, semak log ABI/saiz kedua-dua APK (arm64-v8a & armeabi-v7a), dan uji pemasangan di telefon.
+- Menunggu pengguna ekstrak Operasi_Daulat_Fix_TouchHUD_Fire.zip, push ke GitHub (MuzRC/Operasi_Daulat), dan bina `pck_patch` (jika APK Fasa 2/Godot 4.6 sedia terpasang) atau `full_apk` (sekiranya juga mahu pasang binaan Split ABI pasca-`Fix_Gdignore`).
 
 [DALAM PERANCANGAN]
 - Ujian lapangan pasca-V1.0 pada peranti Android (balancing damage/HP bos, prestasi FPS pada cuaca ribut, pengujian updater DownloadManager & auto-install) serta sebarang kemas kini/tampalan kecil .pck jika ada maklum balas pemain.
@@ -193,11 +201,11 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP — SEMUA SELESAI!)
 ================================================================
 PANDUAN TERMUX FINAL (PULL + REBASE + UNZIP + COMMIT & PUSH)
 ================================================================
-# Ekstrak & push hotfix .gdignore & Split ABI (tanpa git clone):
-cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fix_Gdignore.zip -d ~/Operasi_Daulat && git status && git add -A && (git diff --cached --quiet || git commit -m "fix(ci): tambah .gdignore, buang *.import & asingkan binaan Split ABI bersih") && git pull --rebase --autostash origin main && git push origin main
+# Ekstrak & push hotfix pengasingan joystick / butang tembak (tanpa git clone):
+cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fix_TouchHUD_Fire.zip -d ~/Operasi_Daulat && git status && git add -A && (git diff --cached --quiet || git commit -m "fix(input): asingkan joystick pergerakan & butang tembak sahaja") && git pull --rebase --autostash origin main && git push origin main
 
 # (Jika AI perlukan fail untuk disemak selepas ujian Actions, salin ke folder Download):
 # cp ~/Operasi_Daulat/<laluan_fail> ~/storage/downloads/
 ================================================================
-KEMASKINI TERAKHIR: 2026-12-20 (Hotfix CI: .gdignore, buang *.import, Split ABI bersih & pck/win upload)
+KEMASKINI TERAKHIR: 2026-12-20 (Hotfix PCK: TouchHUD asingkan joystick & butang tembak sahaja)
 ================================================================
