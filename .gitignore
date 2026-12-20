@@ -1,0 +1,26 @@
+# Godot 4 cache & import files
+.godot/
+.import/
+*.translation
+
+# Build outputs & temporary CI files
+build/
+export/
+*.apk
+*.aab
+*.pck
+*.exe
+*.keystore
+*.jks
+clean_notes.txt
+release_notes.md
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Extracted Godot Android build template (injected cleanly by GitHub Actions)
+android/build/
+android/.build_version
