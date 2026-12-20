@@ -2,7 +2,7 @@ extends Node
 
 # Autoload Pangkalan Data Kempen — Operasi Daulat (Fasa 6A)
 # Struktur: 10 Zon Utama x 7 Misi Handcrafted = 70 Misi (4 Cerita Wajib + 3 Kontrak Unik / Zon)
-# Fasa 6A: Zon 1 (Pesisir & Jeti) aktif penuh (7 misi handcrafted). Zon 2–10 masuk Fasa 6B–8B.
+# Fasa 6B: Babak 1 Lengkap — Zon 1–3 (21 misi handcrafted) aktif penuh! Zon 4–10 masuk Fasa 7A–8B.
 
 const ZONES: Array[Dictionary] = [
 	{"id": 1, "act": 1, "biome": "coastal_pier", "name_ms": "Pesisir & Jeti", "name_en": "Coastal Pier", "weather": ["night_rain", "fog_dawn"], "phase": "6A"},
@@ -41,12 +41,18 @@ func _ready() -> void:
 
 func _load_implemented_zones() -> void:
 	_mission_payloads.clear()
-	if ResourceLoader.exists("res://scripts/campaign/Zone01Data.gd"):
-		var z1_script: GDScript = load("res://scripts/campaign/Zone01Data.gd") as GDScript
-		if z1_script != null:
-			var z1_map: Dictionary = z1_script.call("get_missions") as Dictionary
-			for mk: Variant in z1_map.keys():
-				_mission_payloads[str(mk)] = z1_map[mk]
+	var zone_scripts: Array[String] = [
+		"res://scripts/campaign/Zone01Data.gd",
+		"res://scripts/campaign/Zone02Data.gd",
+		"res://scripts/campaign/Zone03Data.gd"
+	]
+	for spath: String in zone_scripts:
+		if ResourceLoader.exists(spath):
+			var z_script: GDScript = load(spath) as GDScript
+			if z_script != null:
+				var z_map: Dictionary = z_script.call("get_missions") as Dictionary
+				for mk: Variant in z_map.keys():
+					_mission_payloads[str(mk)] = z_map[mk]
 
 func _build_schema_slots() -> void:
 	_mission_slots.clear()

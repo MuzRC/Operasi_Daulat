@@ -223,6 +223,17 @@ func _resume_from_checkpoint() -> void:
 		if init_e is Array:
 			_spawn_enemy_list(init_e as Array)
 	elif steps_var is Array and step_i < (steps_var as Array).size():
+		# Pulihkan status pintu & cuaca daripada langkah-langkah terdahulu
+		for prev_i: int in range(step_i):
+			var p_step: Dictionary = (steps_var as Array)[prev_i] as Dictionary
+			var ptw_v: Variant = p_step.get("on_enter_twist", [])
+			var ptw_list: Array = ptw_v as Array if ptw_v is Array else ([ptw_v] if ptw_v is Dictionary and not (ptw_v as Dictionary).is_empty() else [])
+			for pt_item: Variant in ptw_list:
+				if pt_item is Dictionary:
+					var ptd: Dictionary = pt_item as Dictionary
+					var pkind: String = str(ptd.get("kind", ""))
+					if pkind == "open_gate" or pkind == "close_gate" or pkind == "weather_shift":
+						_on_twist_triggered(pkind, ptd)
 		var cur_step: Dictionary = (steps_var as Array)[step_i] as Dictionary
 		var oid: String = str(cur_step.get("target_obj_id", ""))
 		if not oid.is_empty() and _objectives.has(oid):
