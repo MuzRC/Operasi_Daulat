@@ -145,6 +145,18 @@ func _process(delta: float) -> void:
 		_pickup_time += delta
 		_pickup_orb.rotation.y += delta * 2.2
 		_pickup_orb.position.y = 0.56 + sin(_pickup_time * 3.4) * 0.10
+		var pl_list: Array[Node] = get_tree().get_nodes_in_group("player_body")
+		if pl_list.size() > 0 and pl_list[0] is Node3D:
+			var pl_node: Node3D = pl_list[0] as Node3D
+			if pl_node.global_position.distance_to(global_position) <= 2.1:
+				if pl_node.has_method("heal_and_refill"):
+					if drop_kind == "medkit":
+						pl_node.call("heal_and_refill", 40.0, 25.0, 0.0)
+					elif drop_kind == "ammo":
+						pl_node.call("heal_and_refill", 0.0, 0.0, 0.5)
+				AudioManager.trigger_haptic(22)
+				_pickup_orb.queue_free()
+				_pickup_orb = null
 
 func get_prop_kind() -> String:
 	return prop_kind
@@ -259,6 +271,12 @@ func _spawn_barrel_explosion(boom_pos: Vector3) -> void:
 			var players_h: Array[Node] = get_tree().get_nodes_in_group("player_body")
 			if players_h.size() > 0 and players_h[0].has_method("report_external_hit"):
 				players_h[0].call("report_external_hit", false, killed_t, dmg, t_pt)
+
+	# Bunyi letupan tong menarik perhatian musuh dalam radius 42m
+	var alert_list: Array[Node] = get_tree().get_nodes_in_group("target_enemy")
+	for an: Node in alert_list:
+		if an.has_method("on_sound_heard"):
+			an.call("on_sound_heard", boom_pos, 42.0)
 
 	# Tindak balas berantai pada prop lain (dengan sela masa 0.14s elak gelung rekursi)
 	var props: Array[Node] = get_tree().get_nodes_in_group("destructible_prop_root")

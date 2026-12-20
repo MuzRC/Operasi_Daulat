@@ -9,6 +9,8 @@ signal toggle_time_requested
 signal return_menu_requested
 signal cycle_weather_requested
 signal toggle_gate_requested(gate_id: String)
+signal checkpoint_requested
+signal interact_requested
 
 var _player: CharacterBody3D = null
 var _is_paused: bool = false
@@ -29,6 +31,26 @@ var _world_sandbox_mode: bool = false
 var _weather_label: String = ""
 var _gate_a_open: bool = false
 var _gate_b_open: bool = false
+var _mission_mode: bool = false
+var _obj_text: String = ""
+var _obj_progress: float = 0.0
+var _enemies_left: int = 0
+var _stealth_intact: bool = true
+var _radio_sender: String = ""
+var _radio_text: String = ""
+var _laser_warning: bool = false
+var _damage_flash_alpha: float = 0.0
+var _prev_hp: float = 100.0
+var _interact_visible: bool = false
+var _interact_label: String = ""
+var _interact_progress: float = 0.0
+var _result_backdrop: ColorRect
+var _result_title: Label
+var _result_body: Label
+var _result_primary_btn: Button
+var _result_secondary_btn: Button
+var _result_menu_btn: Button
+var _result_is_victory: bool = false
 var _scope_active: bool = false
 var _flash_blind_alpha: float = 0.0
 var _throw_kind: String = "grenade"
@@ -68,6 +90,7 @@ var _rect_sb_att: Rect2 = Rect2()
 var _rect_wb_weather: Rect2 = Rect2()
 var _rect_wb_gate_a: Rect2 = Rect2()
 var _rect_wb_gate_b: Rect2 = Rect2()
+var _rect_interact: Rect2 = Rect2()
 
 var _ammo_text: String = "30 / 180"
 var _weapon_text: String = "AR-16 Daulat"
@@ -93,6 +116,7 @@ func _ready() -> void:
 	resized.connect(_recompute_layout)
 	SaveManager.settings_changed.connect(_recompute_layout)
 	_build_pause_menu()
+	_build_result_overlay()
 	_recompute_layout()
 
 func _exit_tree() -> void:
@@ -133,6 +157,77 @@ func set_world_status(w_label: String, ga_open: bool, gb_open: bool) -> void:
 	_gate_a_open = ga_open
 	_gate_b_open = gb_open
 	queue_redraw()
+
+func set_mission_mode(enabled: bool) -> void:
+	_mission_mode = enabled
+	_recompute_layout()
+
+func set_objective_status(obj_text: String, progress_01: float, enemies_left: int, stealth_intact: bool) -> void:
+	_obj_text = obj_text
+	_obj_progress = clampf(progress_01, 0.0, 1.0)
+	_enemies_left = maxi(0, enemies_left)
+	_stealth_intact = stealth_intact
+	queue_redraw()
+
+func show_radio_message(sender: String, msg: String) -> void:
+	_radio_sender = sender
+	_radio_text = msg
+	queue_redraw()
+
+func clear_radio_message() -> void:
+	_radio_sender = ""
+	_radio_text = ""
+	queue_redraw()
+
+func set_laser_warning(active: bool) -> void:
+	_laser_warning = active
+	queue_redraw()
+
+func set_interact_prompt(visible_flag: bool, label_txt: String, progress_01: float) -> void:
+	_interact_visible = visible_flag
+	_interact_label = label_txt
+	_interact_progress = clampf(progress_01, 0.0, 1.0)
+	queue_redraw()
+
+func show_result_overlay(is_victory: bool, summary: Dictionary) -> void:
+	_result_is_victory = is_victory
+	_is_paused = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_joy_finger_idx = -1
+	_look_finger_idx = -1
+	_fire_finger_idx = -1
+	_ads_finger_idx = -1
+	_sprint_finger_idx = -1
+	_throw_finger_idx = -1
+	_joy_knob = Vector2.ZERO
+	if is_victory:
+		_result_title.text = Localization.t("res_victory_title")
+		_result_title.add_theme_color_override("font_color", Color(0.94, 0.75, 0.30, 1.0))
+		var st_lbl: String = Localization.t("badge_stealth") if bool(summary.get("stealth_intact", false)) else Localization.t("badge_alarm")
+		_result_body.text = Localization.t("res_victory_body") % [
+			int(summary.get("kills", 0)),
+			int(summary.get("headshots", 0)),
+			int(summary.get("elapsed_sec", 0)),
+			st_lbl,
+			int(summary.get("credits", 0)),
+			int(summary.get("xp", 0))
+		]
+		_result_primary_btn.text = Localization.t("res_btn_replay")
+		_result_secondary_btn.visible = false
+	else:
+		_result_title.text = Localization.t("res_failed_title")
+		_result_title.add_theme_color_override("font_color", Color(0.96, 0.32, 0.28, 1.0))
+		_result_body.text = Localization.t("res_failed_body")
+		_result_primary_btn.text = Localization.t("res_btn_checkpoint")
+		_result_secondary_btn.text = Localization.t("res_btn_replay")
+		_result_secondary_btn.visible = true
+	_result_menu_btn.text = Localization.t("pause_main_menu")
+	_result_backdrop.visible = true
+
+func hide_result_overlay() -> void:
+	_result_backdrop.visible = false
+	_is_paused = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func reset_score() -> void:
 	_kills_count = 0
@@ -195,6 +290,7 @@ func _recompute_layout() -> void:
 	_rect_wb_weather = Rect2(24.0, 96.0, 118.0, 34.0)
 	_rect_wb_gate_a = Rect2(150.0, 96.0, 92.0, 34.0)
 	_rect_wb_gate_b = Rect2(250.0, 96.0, 92.0, 34.0)
+	_rect_interact = Rect2(w * 0.5 - 92.0, h - 186.0, 184.0, 50.0)
 	queue_redraw()
 
 func _input(event: InputEvent) -> void:
@@ -232,6 +328,9 @@ func _handle_touch_event(idx: int, pos: Vector2, pressed: bool) -> void:
 			return
 		if _world_sandbox_mode and _rect_wb_gate_a.has_point(pos):
 			toggle_gate_requested.emit("gate_a")
+			return
+		if _interact_visible and _rect_interact.has_point(pos):
+			interact_requested.emit()
 			return
 		if _world_sandbox_mode and _rect_wb_gate_b.has_point(pos):
 			toggle_gate_requested.emit("gate_b")
@@ -310,6 +409,8 @@ func _update_joystick(pos: Vector2) -> void:
 func _process(delta: float) -> void:
 	if _hit_timer > 0.0:
 		_hit_timer = maxf(0.0, _hit_timer - delta)
+	if _damage_flash_alpha > 0.0:
+		_damage_flash_alpha = maxf(0.0, _damage_flash_alpha - delta * 1.85)
 	if _flash_blind_alpha > 0.0:
 		_flash_blind_alpha = maxf(0.0, _flash_blind_alpha - delta * 0.42)
 	for i: int in range(_dmg_popups.size() - 1, -1, -1):
@@ -405,6 +506,16 @@ func _draw() -> void:
 	_draw_rect_btn(_rect_time, time_lbl, Color(0.14, 0.20, 0.24, 0.72 * alpha), _is_night, font_obj, 12)
 	_draw_rect_btn(_rect_pause, "||", Color(0.22, 0.22, 0.20, 0.78 * alpha), false, font_obj, 16)
 
+	if _mission_mode:
+		_draw_mission_overlays(w, h, font_obj, alpha)
+
+	if _damage_flash_alpha > 0.01:
+		var da: float = clampf(_damage_flash_alpha, 0.0, 0.52)
+		draw_rect(Rect2(0.0, 0.0, w, 26.0), Color(0.92, 0.14, 0.12, da), true)
+		draw_rect(Rect2(0.0, h - 26.0, w, 26.0), Color(0.92, 0.14, 0.12, da), true)
+		draw_rect(Rect2(0.0, 0.0, 26.0, h), Color(0.92, 0.14, 0.12, da), true)
+		draw_rect(Rect2(w - 26.0, 0.0, 26.0, h), Color(0.92, 0.14, 0.12, da), true)
+
 	if _flash_blind_alpha > 0.01:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 1.0, 0.97, clampf(_flash_blind_alpha, 0.0, 0.92)), true)
 
@@ -415,6 +526,111 @@ func _draw() -> void:
 func _draw_centered_text(font_obj: Font, center_x: float, baseline_y: float, txt: String, fsz: int, col: Color) -> void:
 	var tw: float = font_obj.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
 	draw_string(font_obj, Vector2(center_x - tw * 0.5, baseline_y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, col)
+
+func _draw_mission_overlays(w: float, h: float, font_obj: Font, alpha: float) -> void:
+	# Kad Objektif kiri atas bawah HP/Armor
+	var ox: float = 24.0
+	var oy: float = 54.0
+	var ow: float = 278.0
+	draw_rect(Rect2(ox, oy, ow, 58.0), Color(0.05, 0.08, 0.08, 0.78), true)
+	draw_rect(Rect2(ox, oy, ow, 58.0), Color(0.94, 0.75, 0.30, 0.85), false, 1.5)
+	var st_tag: String = Localization.t("badge_stealth") if _stealth_intact else Localization.t("badge_alarm")
+	var st_col: Color = Color(0.32, 0.92, 0.56, 1.0) if _stealth_intact else Color(0.98, 0.32, 0.28, 1.0)
+	draw_string(font_obj, Vector2(ox + 10.0, oy + 17.0), "%s  |  %s: %d" % [st_tag, Localization.t("hud_enemies_left"), _enemies_left], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, st_col)
+	draw_string(font_obj, Vector2(ox + 10.0, oy + 36.0), _obj_text.substr(0, 38), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.94, 0.96, 0.95, 0.96))
+	draw_rect(Rect2(ox + 10.0, oy + 44.0, ow - 20.0, 7.0), Color(0.14, 0.19, 0.18, 0.95), true)
+	draw_rect(Rect2(ox + 10.0, oy + 44.0, (ow - 20.0) * clampf(_obj_progress, 0.0, 1.0), 7.0), Color(0.94, 0.75, 0.30, 0.95), true)
+
+	# Banner Radio tengah atas bawah kompas
+	if not _radio_text.is_empty():
+		var rw: float = minf(520.0, w - 120.0)
+		var rx: float = (w - rw) * 0.5
+		var ry: float = 52.0
+		draw_rect(Rect2(rx, ry, rw, 52.0), Color(0.05, 0.09, 0.09, 0.84), true)
+		draw_rect(Rect2(rx, ry, 5.0, 52.0), Color(0.24, 0.82, 0.66, 0.95), true)
+		draw_string(font_obj, Vector2(rx + 14.0, ry + 18.0), "[RADIO] " + _radio_sender, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.24, 0.88, 0.68, 1.0))
+		draw_string(font_obj, Vector2(rx + 14.0, ry + 38.0), _radio_text.substr(0, 68), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.94, 0.96, 0.95, 0.96))
+
+	# Amaran Sniper Laser merah!
+	if _laser_warning:
+		var lw: float = 160.0
+		var lx: float = (w - lw) * 0.5
+		var ly: float = h * 0.5 + 48.0
+		draw_rect(Rect2(lx, ly, lw, 26.0), Color(0.62, 0.08, 0.08, 0.88), true)
+		_draw_centered_text(font_obj, w * 0.5, ly + 18.0, Localization.t("hud_laser_warn"), 13, Color(1.0, 0.94, 0.82, 1.0))
+
+	# Butang Interaksi Konteks (Sabotaj C4 / Intel / Ekstrak)
+	if _interact_visible:
+		_draw_rect_btn(_rect_interact, _interact_label, Color(0.18, 0.44, 0.30, 0.90 * alpha), true, font_obj, 13)
+		draw_rect(Rect2(_rect_interact.position.x + 8.0, _rect_interact.end.y - 8.0, (_rect_interact.size.x - 16.0) * _interact_progress, 5.0), Color(0.94, 0.75, 0.30, 1.0), true)
+
+func _build_result_overlay() -> void:
+	_result_backdrop = ColorRect.new()
+	_result_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_result_backdrop.color = Color(0.0, 0.0, 0.0, 0.78)
+	_result_backdrop.visible = false
+	add_child(_result_backdrop)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_result_backdrop.add_child(center)
+
+	var panel: PanelContainer = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(490, 310)
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.12, 0.11, 0.98)
+	sb.border_color = Color(0.94, 0.75, 0.30, 1.0)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	panel.add_theme_stylebox_override("panel", sb)
+	center.add_child(panel)
+
+	var m: MarginContainer = MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 26)
+	m.add_theme_constant_override("margin_right", 26)
+	m.add_theme_constant_override("margin_top", 22)
+	m.add_theme_constant_override("margin_bottom", 22)
+	panel.add_child(m)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	m.add_child(vb)
+
+	_result_title = Label.new()
+	_result_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_result_title.add_theme_font_size_override("font_size", 26)
+	vb.add_child(_result_title)
+
+	_result_body = Label.new()
+	_result_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_result_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_result_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_result_body.add_theme_font_size_override("font_size", 15)
+	_result_body.add_theme_color_override("font_color", Color(0.92, 0.95, 0.93, 1.0))
+	vb.add_child(_result_body)
+
+	_result_primary_btn = _make_pause_btn("", true)
+	_result_primary_btn.pressed.connect(_on_result_primary)
+	vb.add_child(_result_primary_btn)
+
+	_result_secondary_btn = _make_pause_btn("", false)
+	_result_secondary_btn.pressed.connect(_on_result_secondary)
+	vb.add_child(_result_secondary_btn)
+
+	_result_menu_btn = _make_pause_btn("", false)
+	_result_menu_btn.pressed.connect(_on_menu_pressed)
+	vb.add_child(_result_menu_btn)
+
+func _on_result_primary() -> void:
+	AudioManager.play_ui_click()
+	if _result_is_victory:
+		restart_requested.emit()
+	else:
+		checkpoint_requested.emit()
+
+func _on_result_secondary() -> void:
+	AudioManager.play_ui_click()
+	restart_requested.emit()
 
 func _draw_top_bar(w: float, font_obj: Font) -> void:
 	# Panel HP & Armor kiri atas
@@ -646,6 +862,9 @@ func _on_ammo_changed(wname: String, mag: int, reserve: int, _max_mag: int, is_r
 	_reloading_flag = is_reloading
 
 func _on_vitals_changed(hp: float, mx_hp: float, armor: float, mx_armor: float) -> void:
+	if hp < _prev_hp - 0.5:
+		_damage_flash_alpha = minf(0.52, _damage_flash_alpha + 0.36)
+	_prev_hp = hp
 	_hp_val = hp
 	_hp_max = mx_hp
 	_armor_val = armor

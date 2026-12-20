@@ -17,6 +17,9 @@ signal throwable_changed(kind: String, count: int)
 signal optic_scope_changed(is_scoped: bool, optic_id: String)
 signal flash_blind_triggered(intensity: float)
 signal weapon_info_changed(weapon_id: String, att_summary: String)
+signal gunshot_fired(world_pos: Vector3, sound_radius: float, is_suppressed: bool)
+signal player_died
+signal interact_requested
 signal pause_requested
 
 const GRAVITY: float = 21.0
@@ -39,6 +42,7 @@ var current_hp: float = 100.0
 var max_armor: float = 50.0
 var current_armor: float = 50.0
 var sandbox_mode: bool = false
+var _is_dead: bool = false
 
 var _is_paused: bool = false
 var _is_desktop: bool = false
@@ -162,6 +166,7 @@ func respawn() -> void:
 	_sprint_toggle_state = false
 	_fire_hold_touch = false
 	_scope_active = false
+	_is_dead = false
 	current_hp = max_hp
 	current_armor = max_armor
 	_throw_counts = {"grenade": 3, "smoke": 2, "flashbang": 2}
@@ -344,12 +349,37 @@ func toggle_nvg() -> void:
 	nvg_changed.emit(_nvg_on)
 
 func take_damage(amount: float) -> void:
+	if _is_dead:
+		return
 	var rem: float = amount
 	if current_armor > 0.0:
 		var absorbed: float = minf(current_armor, rem * 0.65)
 		current_armor -= absorbed
 		rem -= absorbed
 	current_hp = maxf(0.0, current_hp - rem)
+	vitals_changed.emit(current_hp, max_hp, current_armor, max_armor)
+	if current_hp <= 0.0:
+		_is_dead = true
+		_fire_hold_touch = false
+		player_died.emit()
+
+func set_vitals_direct(hp_val: float, armor_val: float) -> void:
+	_is_dead = false
+	current_hp = clampf(hp_val, 25.0, max_hp)
+	current_armor = clampf(armor_val, 0.0, max_armor)
+	vitals_changed.emit(current_hp, max_hp, current_armor, max_armor)
+
+func heal_and_refill(hp_add: float, armor_add: float, ammo_ratio: float) -> void:
+	if hp_add > 0.0:
+		current_hp = minf(max_hp, current_hp + hp_add)
+	if armor_add > 0.0:
+		current_armor = minf(max_armor, current_armor + armor_add)
+	if ammo_ratio > 0.0:
+		for st: Dictionary in _slot_states:
+			var def: Dictionary = WeaponDatabase.get_weapon_by_id(str(st["id"]))
+			var max_res: int = int(def.get("reserve_max", 120))
+			st["reserve"] = mini(max_res, int(st["reserve"]) + int(round(float(max_res) * ammo_ratio)))
+	_emit_ammo()
 	vitals_changed.emit(current_hp, max_hp, current_armor, max_armor)
 
 func add_screen_shake(strength: float) -> void:
@@ -578,6 +608,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				toggle_crouch()
 			elif ke.keycode == KEY_SPACE:
 				trigger_jump()
+			elif ke.keycode == KEY_E:
+				interact_requested.emit()
 			elif ke.keycode == KEY_F:
 				toggle_flashlight()
 			elif ke.keycode == KEY_N:
@@ -918,6 +950,9 @@ func _fire_shot() -> void:
 					killed = bool((root_var as Node).call("apply_damage", dmg_final, is_head and not is_prop))
 				hit_occurred.emit(is_head and not is_prop, killed, dmg_final, hit_pos)
 
+	var is_sup: bool = bool(mods.get("has_suppressor", false))
+	var snd_rad: float = 9.5 if is_sup else 36.0
+	gunshot_fired.emit(global_position, snd_rad, is_sup)
 	_show_tracer(_muzzle_point.global_position, last_end)
 	_emit_ammo()
 

@@ -5,7 +5,7 @@ extends Node
 # serta maklumat peranti & versi.
 
 const APP_NAME: String = "OPERASI DAULAT"
-const PHASE_TAG: String = "FASA 4A"
+const PHASE_TAG: String = "FASA 4B"
 const REPO_SLUG: String = "MuzRC/Operasi_Daulat"
 const VERSION_JSON_URL: String = "https://raw.githubusercontent.com/MuzRC/Operasi_Daulat/main/version.json"
 const ACTIVE_PATCH_META_PATH: String = "user://active_patch.json"
@@ -29,7 +29,7 @@ const MODULE_STATUS: Dictionary = {
 	"updater_native": "Aktif — DownloadManager skrin off, FileProvider & Auto-Install (Fasa 2)",
 	"pck_loader": "Aktif — Pemuat Patch .pck + Pembersihan Auto (Fasa 2)",
 	"fps_engine": "Lengkap — PlayerController, TouchHUD, 6 Senjata Low-Poly, Aksesori & Alat Taktikal (Fasa 3B)",
-	"world_ai": "Aktif — MapBuilder, Tong Meletup, Kotak Pecah, 12 Cuaca & Gate (Fasa 4A) | AI Musuh (Fasa 4B)",
+	"world_ai": "Lengkap — MapBuilder, 12 Cuaca, 5 Peranan AI Musuh & CampaignManager (Fasa 4B)",
 	"armory_audio": "Dirancang (Fasa 5)",
 	"campaign_zones": "Rangka Data Siap (Fasa 1B) / Peta & Misi (Fasa 6A–8B)",
 	"last_stand": "Dirancang (Fasa 8B)"

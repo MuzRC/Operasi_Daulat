@@ -36,6 +36,7 @@ var _modal_progress_bar: ProgressBar
 var _modal_progress_lbl: Label
 var _modal_auto_btn: Button
 var _modal_extra_btn: Button
+var _modal_extra2_btn: Button
 var _modal_cancel_btn: Button
 var _modal_action_btn: Button
 var _modal_mode: String = "close"
@@ -246,7 +247,7 @@ func _build_modal() -> void:
 	_modal_backdrop.add_child(center)
 
 	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(610, 320)
+	panel.custom_minimum_size = Vector2(700, 330)
 	panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.12, 0.11, 0.98), COL_ACCENT_GOLD))
 	center.add_child(panel)
 
@@ -308,9 +309,16 @@ func _build_modal() -> void:
 	_modal_auto_btn.pressed.connect(_on_toggle_auto_install)
 	btn_row.add_child(_modal_auto_btn)
 
+	_modal_extra2_btn = _create_tactical_button("", false)
+	_modal_extra2_btn.custom_minimum_size = Vector2(142, 46)
+	_modal_extra2_btn.add_theme_font_size_override("font_size", 13)
+	_modal_extra2_btn.visible = false
+	_modal_extra2_btn.pressed.connect(_on_modal_extra2_pressed)
+	btn_row.add_child(_modal_extra2_btn)
+
 	_modal_extra_btn = _create_tactical_button("", false)
-	_modal_extra_btn.custom_minimum_size = Vector2(165, 46)
-	_modal_extra_btn.add_theme_font_size_override("font_size", 14)
+	_modal_extra_btn.custom_minimum_size = Vector2(142, 46)
+	_modal_extra_btn.add_theme_font_size_override("font_size", 13)
 	_modal_extra_btn.visible = false
 	_modal_extra_btn.pressed.connect(_on_modal_extra_pressed)
 	btn_row.add_child(_modal_extra_btn)
@@ -415,7 +423,8 @@ func _show_modal(
 	show_cancel: bool = false,
 	show_progress: bool = false,
 	show_auto_toggle: bool = false,
-	extra_label: String = ""
+	extra_label: String = "",
+	extra2_label: String = ""
 ) -> void:
 	_modal_title_lbl.text = title_text
 	_modal_body_lbl.text = body_text
@@ -426,6 +435,8 @@ func _show_modal(
 	_modal_auto_btn.visible = show_auto_toggle
 	_modal_extra_btn.text = extra_label
 	_modal_extra_btn.visible = not extra_label.is_empty()
+	_modal_extra2_btn.text = extra2_label
+	_modal_extra2_btn.visible = not extra2_label.is_empty()
 	_refresh_auto_install_btn()
 	_modal_mode = mode
 	_modal_url = url
@@ -433,7 +444,16 @@ func _show_modal(
 
 func _on_modal_extra_pressed() -> void:
 	AudioManager.play_ui_click()
-	if _modal_mode == "open_world_sandbox":
+	if _modal_mode == "open_combat_sandbox":
+		get_tree().change_scene_to_file("res://scenes/world_sandbox.tscn")
+	elif _modal_mode == "open_combat_sandbox":
+		get_tree().change_scene_to_file("res://scenes/combat_sandbox.tscn")
+	elif _modal_mode == "open_world_sandbox":
+		get_tree().change_scene_to_file("res://scenes/fps_sandbox.tscn")
+
+func _on_modal_extra2_pressed() -> void:
+	AudioManager.play_ui_click()
+	if _modal_mode == "open_combat_sandbox":
 		get_tree().change_scene_to_file("res://scenes/fps_sandbox.tscn")
 
 func _on_toggle_auto_install() -> void:
@@ -496,7 +516,7 @@ func _on_play_pressed() -> void:
 		int(mc.get("story", 0)),
 		int(mc.get("contract", 0))
 	]
-	_show_modal(Localization.t("modal_play_title"), body_txt, Localization.t("btn_open_world_sandbox"), "open_world_sandbox", "", true, false, false, Localization.t("btn_open_sandbox"))
+	_show_modal(Localization.t("modal_play_title"), body_txt, Localization.t("btn_open_combat_sandbox"), "open_combat_sandbox", "", true, false, false, Localization.t("btn_open_world_sandbox"), Localization.t("btn_open_sandbox"))
 
 func _on_armory_pressed() -> void:
 	AudioManager.play_ui_click()
