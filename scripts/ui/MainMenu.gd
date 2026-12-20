@@ -509,15 +509,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 
 func _on_play_pressed() -> void:
-	AudioManager.play_ui_click()
-	var mc: Dictionary = MissionDatabase.get_mission_counts()
-	var body_txt: String = Localization.t("modal_play_body") % [
-		int(mc.get("zones", GameConfig.TOTAL_ZONES)),
-		GameConfig.MISSIONS_PER_ZONE,
-		int(mc.get("story", 0)),
-		int(mc.get("contract", 0))
-	]
-	_show_modal(Localization.t("modal_play_title"), body_txt, Localization.t("btn_open_combat_sandbox"), "open_combat_sandbox", "", true, false, false, Localization.t("btn_open_world_sandbox"), Localization.t("btn_open_sandbox"))
+	AudioManager.play_ui_confirm()
+	get_tree().change_scene_to_file("res://scenes/campaign_select.tscn")
 
 func _on_armory_pressed() -> void:
 	AudioManager.play_ui_confirm()

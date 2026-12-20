@@ -27,6 +27,9 @@ var _wave_timer: float = 0.0
 var _obj_progress: float = 0.0
 var _is_sandbox_run: bool = true
 var _training_reward_ratio: float = 0.0
+var _bonus_credits: int = 0
+var _bonus_xp: int = 0
+var _stealth_bonus_extra: int = 0
 
 # Rekod Checkpoint
 var _checkpoint_step_idx: int = 0
@@ -57,6 +60,11 @@ func _process(delta: float) -> void:
 		_emit_objective_state()
 		if _wave_timer >= dur:
 			complete_current_step()
+
+func set_mission_bonuses(b_credits: int, b_xp: int, b_stealth: int) -> void:
+	_bonus_credits = maxi(0, b_credits)
+	_bonus_xp = maxi(0, b_xp)
+	_stealth_bonus_extra = maxi(0, b_stealth)
 
 func start_mission(mission_id: String, steps: Array[Dictionary], initial_spawn: Vector3, sandbox_run: bool = false, training_reward_ratio: float = 0.0) -> void:
 	_mission_id = mission_id
@@ -191,6 +199,11 @@ func _advance_step() -> void:
 	if enter_tw_var is Dictionary and not (enter_tw_var as Dictionary).is_empty():
 		var etw: Dictionary = enter_tw_var as Dictionary
 		twist_triggered.emit(str(etw.get("kind", "")), etw)
+	elif enter_tw_var is Array:
+		for item_v: Variant in (enter_tw_var as Array):
+			if item_v is Dictionary and not (item_v as Dictionary).is_empty():
+				var it_d: Dictionary = item_v as Dictionary
+				twist_triggered.emit(str(it_d.get("kind", "")), it_d)
 	_emit_objective_state()
 
 func trigger_mission_failed(reason_key: String = "fail_kia") -> void:
@@ -220,9 +233,9 @@ func _finish_mission_success() -> void:
 	var base_credits: int = 350
 	var kill_bonus: int = _total_kills * 35
 	var hs_bonus: int = _total_headshots * 25
-	var stealth_bonus: int = 200 if _stealth_intact else 0
-	var total_credits: int = base_credits + kill_bonus + hs_bonus + stealth_bonus
-	var total_xp: int = 220 + _total_kills * 20
+	var stealth_bonus: int = (200 + _stealth_bonus_extra) if _stealth_intact else 0
+	var total_credits: int = base_credits + _bonus_credits + kill_bonus + hs_bonus + stealth_bonus
+	var total_xp: int = 220 + _bonus_xp + _total_kills * 20
 
 	if not _is_sandbox_run and not _mission_id.is_empty():
 		SaveManager.add_credits(total_credits)

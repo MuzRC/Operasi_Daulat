@@ -11,6 +11,7 @@ signal cycle_weather_requested
 signal toggle_gate_requested(gate_id: String)
 signal checkpoint_requested
 signal interact_requested
+signal next_mission_requested
 
 var _player: CharacterBody3D = null
 var _is_paused: bool = false
@@ -51,6 +52,7 @@ var _result_primary_btn: Button
 var _result_secondary_btn: Button
 var _result_menu_btn: Button
 var _result_is_victory: bool = false
+var _has_next_mission: bool = false
 var _scope_active: bool = false
 var _flash_blind_alpha: float = 0.0
 var _throw_kind: String = "grenade"
@@ -189,6 +191,9 @@ func set_interact_prompt(visible_flag: bool, label_txt: String, progress_01: flo
 	_interact_progress = clampf(progress_01, 0.0, 1.0)
 	queue_redraw()
 
+func set_has_next_mission(flag: bool) -> void:
+	_has_next_mission = flag
+
 func show_result_overlay(is_victory: bool, summary: Dictionary) -> void:
 	_result_is_victory = is_victory
 	_is_paused = true
@@ -212,8 +217,13 @@ func show_result_overlay(is_victory: bool, summary: Dictionary) -> void:
 			int(summary.get("credits", 0)),
 			int(summary.get("xp", 0))
 		]
-		_result_primary_btn.text = Localization.t("res_btn_replay")
-		_result_secondary_btn.visible = false
+		if _has_next_mission:
+			_result_primary_btn.text = Localization.t("res_btn_next")
+			_result_secondary_btn.text = Localization.t("res_btn_replay")
+			_result_secondary_btn.visible = true
+		else:
+			_result_primary_btn.text = Localization.t("res_btn_replay")
+			_result_secondary_btn.visible = false
 	else:
 		_result_title.text = Localization.t("res_failed_title")
 		_result_title.add_theme_color_override("font_color", Color(0.96, 0.32, 0.28, 1.0))
@@ -624,7 +634,10 @@ func _build_result_overlay() -> void:
 func _on_result_primary() -> void:
 	AudioManager.play_ui_click()
 	if _result_is_victory:
-		restart_requested.emit()
+		if _has_next_mission:
+			next_mission_requested.emit()
+		else:
+			restart_requested.emit()
 	else:
 		checkpoint_requested.emit()
 

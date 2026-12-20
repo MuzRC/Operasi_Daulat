@@ -27,9 +27,10 @@ MAKLUMAT PROJEK & KEPUTUSAN REKA BENTUK
 - Struktur Kempen  : 10 Zon Utama x 7 Misi Handcrafted = 70 Misi
                      (4 Misi Cerita Wajib + 3 Kontrak Unik bagi setiap Zon)
                      + Mod berasingan: Last Stand (uji senjata max upgrade)
+- Status Kempen    : Zon 1 (Pesisir & Jeti — 7 misi handcrafted) AKTIF PENUH (Fasa 6A);
+                     Zon 2–10 dijadual berfasa 6B–8B (boleh dihantar sebagai kemas kini .pck!)
 - Senjata          : Mula dengan Pistol Taktikal (M9-X) + Assault Rifle (AR-16 Daulat);
-                     buka kunci & naik taraf 5 stat (Tier 0-5) + 4 slot aksesori untuk
-                     6 senjata (M9-X, AR-16, Vektor CQB-9, Pemecah SG-12, DMR-76, BR-308) di Armory 3D
+                     buka kunci & naik taraf 5 stat (Tier 0-5) + 4 slot aksesori di Armory 3D
 - Audio & VFX      : Sintesis Audio Prosedural AudioStreamWAV 16-bit mono (0 aset luar) + ImpactVFX pooled
 - Alat Taktikal    : Frag Grenade (letupan radial 8.5m), Smoke (tirai asap 10s, halang LOS AI), Flashbang (silau & stun AI)
 - Bahasa           : Dwi-bahasa penuh UI (Bahasa Melayu Malaysia & English) melalui Localization.gd
@@ -39,8 +40,8 @@ MAKLUMAT PROJEK & KEPUTUSAN REKA BENTUK
 ================================================================
 STATUS SEMAKAN ARAHAN KEKAL #8 (SISTEM KEMAS KINI DALAM APP)
 ================================================================
-- Status semasa (disemak semula pada Fasa 5):
-  * Tiada perubahan diperlukan pada modul updater dalam Fasa 5.
+- Status semasa (disemak semula pada Fasa 6A):
+  * Tiada perubahan diperlukan pada modul updater dalam Fasa 6A.
   * Butang manual "SEMAK KEMAS KINI" / "CHECK UPDATE" dalam Menu Utama aktif dan
     tersambung ke UpdateChecker.gd + plugin Android native v2 (Fasa 2):
     - DownloadManager (muat turun berterusan latar belakang walau skrin off).
@@ -53,7 +54,7 @@ STATUS SEMAKAN ARAHAN KEKAL #8 (SISTEM KEMAS KINI DALAM APP)
     & ujian sebenar di telefon Android (termasuk pengurusan latar belakang peranti).
 
 ================================================================
-STRUKTUR POKOK FAIL PROJEK (DIKEMASKINI — FASA 5)
+STRUKTUR POKOK FAIL PROJEK (DIKEMASKINI — FASA 6A)
 ================================================================
 Operasi_Daulat/
 ├── .github/workflows/
@@ -65,43 +66,48 @@ Operasi_Daulat/
 │   └── res/xml/
 │       └── od_file_paths.xml                                  [Fasa 2]
 ├── scenes/
-│   ├── armory_menu.tscn                                       [Fasa 5 — Baharu]
+│   ├── armory_menu.tscn                                       [Fasa 5]
+│   ├── campaign_select.tscn                                   [Fasa 6A — Baharu]
 │   ├── combat_sandbox.tscn                                    [Fasa 4B]
 │   ├── fps_sandbox.tscn                                       [Fasa 3A]
 │   ├── main_menu.tscn                                         [Fasa 1A]
+│   ├── mission_runner.tscn                                    [Fasa 6A — Baharu]
 │   ├── settings_menu.tscn                                     [Fasa 1B]
 │   └── world_sandbox.tscn                                     [Fasa 4A]
 ├── scripts/
 │   ├── ai/
-│   │   ├── CombatSandbox.gd                                   [Fasa 5 — Dikemaskini: ganjaran latihan 60%]
-│   │   └── EnemyAI.gd                                         [Fasa 5 — Dikemaskini: audio jarak jauh]
+│   │   ├── CombatSandbox.gd                                   [Fasa 5]
+│   │   └── EnemyAI.gd                                         [Fasa 5]
 │   ├── autoload/
-│   │   ├── AudioManager.gd                                    [Fasa 5 — Naik taraf: PCM Prosedural + Pool]
-│   │   ├── GameConfig.gd                                      [Fasa 5 — Dikemaskini]
-│   │   ├── Localization.gd                                    [Fasa 5 — Dikemaskini]
-│   │   ├── MissionDatabase.gd                                 [Fasa 1B]
-│   │   ├── SaveManager.gd                                     [Fasa 5 — Dikemaskini: XP/Senjata/Upgrade/Aksesori]
+│   │   ├── AudioManager.gd                                    [Fasa 5]
+│   │   ├── GameConfig.gd                                      [Fasa 6A — Dikemaskini]
+│   │   ├── Localization.gd                                    [Fasa 6A — Dikemaskini]
+│   │   ├── MissionDatabase.gd                                 [Fasa 6A — Dikemaskini: muat Zone01Data]
+│   │   ├── SaveManager.gd                                     [Fasa 6A — Dikemaskini: rekod misi & buka zon]
 │   │   ├── UpdateChecker.gd                                   [Fasa 2]
-│   │   └── WeaponDatabase.gd                                  [Fasa 5 — Dikemaskini: formula & kos upgrade]
+│   │   └── WeaponDatabase.gd                                  [Fasa 5]
 │   ├── campaign/
-│   │   └── CampaignManager.gd                                 [Fasa 5 — Dikemaskini: simpan XP & audio radio/misi]
+│   │   ├── CampaignManager.gd                                 [Fasa 6A — Dikemaskini: bonus & multi-twist]
+│   │   ├── MissionRunner.gd                                   [Fasa 6A — Baharu: enjin misi generik]
+│   │   └── Zone01Data.gd                                      [Fasa 6A — Baharu: 7 misi Zon 1]
 │   ├── fps/
 │   │   ├── FpsSandbox.gd                                      [Fasa 3B]
-│   │   ├── ImpactVFX.gd                                       [Fasa 5 — Baharu]
-│   │   ├── PlayerController.gd                                [Fasa 5 — Dikemaskini: stats upgrade, audio & VFX]
+│   │   ├── ImpactVFX.gd                                       [Fasa 5]
+│   │   ├── PlayerController.gd                                [Fasa 5]
 │   │   ├── ProceduralWeaponBuilder.gd                         [Fasa 3B]
-│   │   ├── TacticalThrowable.gd                               [Fasa 5 — Dikemaskini: audio letup/asap/flash]
+│   │   ├── TacticalThrowable.gd                               [Fasa 5]
 │   │   ├── TargetDummy.gd                                     [Fasa 3B]
-│   │   └── TouchHUD.gd                                        [Fasa 4B]
+│   │   └── TouchHUD.gd                                        [Fasa 6A — Dikemaskini: butang Misi Seterusnya]
 │   ├── ui/
-│   │   ├── ArmoryMenu.gd                                      [Fasa 5 — Baharu]
-│   │   ├── MainMenu.gd                                        [Fasa 5 — Dikemaskini: buka Armory + ambient]
+│   │   ├── ArmoryMenu.gd                                      [Fasa 5]
+│   │   ├── CampaignSelectMenu.gd                              [Fasa 6A — Baharu: skrin 10 Zon x 7 Misi]
+│   │   ├── MainMenu.gd                                        [Fasa 6A — Dikemaskini: buka CampaignSelect]
 │   │   └── SettingsMenu.gd                                    [Fasa 1B]
 │   └── world/
-│       ├── DestructibleProp.gd                                [Fasa 5 — Dikemaskini: audio letup/pecah/kutip]
+│       ├── DestructibleProp.gd                                [Fasa 5]
 │       ├── GateBarrier.gd                                     [Fasa 4A]
 │       ├── MapBuilder.gd                                      [Fasa 4A]
-│       ├── ObjectivePoint.gd                                  [Fasa 5 — Dikemaskini: audio objektif/C4]
+│       ├── ObjectivePoint.gd                                  [Fasa 5]
 │       ├── WeatherController.gd                               [Fasa 4A]
 │       └── WorldSandbox.gd                                    [Fasa 4A]
 ├── tools/
@@ -109,7 +115,7 @@ Operasi_Daulat/
 ├── .gitignore                                                 [Fasa 2]
 ├── export_presets.cfg                                         [Fasa 2]
 ├── icon.svg                                                   [Fasa 1A]
-├── PANDUAN_HANDOFF_AI.txt                                     [Fasa 5 — Dikemaskini]
+├── PANDUAN_HANDOFF_AI.txt                                     [Fasa 6A — Dikemaskini]
 ├── project.godot                                              [Fasa 1B]
 ├── README.md                                                  [Fasa 1A]
 └── version.json                                               [Fasa 1A]
@@ -128,31 +134,31 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP)
 - Fasa 3B (Operasi_Daulat_Fasa_3B.zip): 6 model senjata low-poly berlapis + 4 slot aksesori, laser, skop 4x & alat taktikal (Frag, Smoke, Flashbang).
 - Fasa 4A (Operasi_Daulat_Fasa_4A.zip): MapBuilder modular, tong meletup berantai, kotak pecah, pintu laluan dinamik, 12 cuaca/waktu & Arena Dunia.
 - Fasa 4B (Operasi_Daulat_Fasa_4B.zip): EnemyAI 5 peranan, ObjectivePoint, CampaignManager & misi ujian Tempur AI.
-- Fasa 5  (Operasi_Daulat_Fasa_5.zip — Selesai Dijana):
-  * scripts/autoload/AudioManager.gd (Audio Prosedural PCM 16-bit mono, cache lazy, pool 12 SFX + Radio + Ambient Music loop, elak bunyi masa headless CI).
-  * scripts/ui/ArmoryMenu.gd & scenes/armory_menu.tscn (pedestal 3D SubViewport terasing berpusing 360°, buka kunci/pasang 6 senjata, naik taraf 5 stat Tier 0-5, beli/pasang 4 slot aksesori langsung & butang Uji Tembak).
-  * scripts/fps/ImpactVFX.gd (percikan impak, burst headshot, kelongsong melanting & asap muncung dengan had kualiti grafik/particles_enabled).
-  * Naik taraf WeaponDatabase.gd (formula & kos upgrade/aksesori), SaveManager.gd (XP, senjata, upgrade & unlocked_attachments), MainMenu.gd (sambung ARMORY terus ke armory_menu.tscn), PlayerController.gd (guna statistik upgrade Armory + audio + ImpactVFX), EnemyAI.gd, TacticalThrowable.gd, DestructibleProp.gd, ObjectivePoint.gd, CampaignManager.gd, CombatSandbox.gd (ganjaran latihan 60%), GameConfig.gd (FASA 5) & Localization.gd (246 kunci BM/EN sepadan).
+- Fasa 5  (Operasi_Daulat_Fasa_5.zip): Armory 3D berpusing, naik taraf 5 stat & aksesori, Audio Prosedural PCM & VFX gunfeel.
+- Fasa 6A (Operasi_Daulat_Fasa_6A.zip — Selesai Dijana):
+  * scripts/campaign/Zone01Data.gd (7 misi handcrafted Zon 1 — Pesisir & Jeti: S1 Pendaratan Gelap, S2 Garis Sekatan, S3 Lampu Padam + Iring Tebusan, S4 Pemilik Jeti + Bos Komander Razi + Tahan 22s, Kontrak A Mata Menara [Overwatch], Kontrak B Operasi Senyap [+350 CR bonus], Kontrak C Serbuan Gudang [CQB gelap + blueprint bonus]).
+  * scripts/campaign/MissionRunner.gd & scenes/mission_runner.tscn (pelaksana misi generik boleh guna semula untuk semua Zon 1–10: escort tebusan, hold waves, multi-twist, checkpoint, rekod selesai & buka kunci Zon 2).
+  * scripts/ui/CampaignSelectMenu.gd & scenes/campaign_select.tscn (peta 10 Zon Babak 1–3, 7 kad misi setiap zon, lencana selesai/senyap/terkunci, taklimat misi, butang Armory & pintasan 3 arena ujian).
+  * Naik taraf minimal: MissionDatabase.gd (muat Zone01Data & peraturan buka kunci), SaveManager.gd (rekod masa/kills/stealth & buka kunci zon), CampaignManager.gd (sokong array twists + bonus), TouchHUD.gd (butang MISI SETERUSNYA), MainMenu.gd (MULAKAN MISI -> campaign_select.tscn), GameConfig.gd (FASA 6A) & Localization.gd (318 kunci BM/EN sepadan).
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna push Fasa 5 ke GitHub (MuzRC/Operasi_Daulat), jalankan build full_apk (sahkan Step 5a Gradle overlay, Step 5b validator GDScript & Step 7 export APK), serta uji Armory 3D, Uji Tembak, Audio Prosedural, VFX impak/kelongsong & naik taraf senjata di telefon.
+- Menunggu pengguna push Fasa 6A ke GitHub (MuzRC/Operasi_Daulat), jalankan build full_apk (sahkan Step 5a Gradle overlay, Step 5b validator GDScript & Step 7 export APK), serta uji penuh kesemua 7 misi Zon 1 (termasuk iring tebusan S3, Bos Razi & tahan jeti 22s S4, posisi menara Kontrak A, stealth Kontrak B & gudang gelap Kontrak C).
 
 [DALAM PERANCANGAN]
-- Fasa 6A : Zon 1 (7 misi handcrafted — Pesisir & Jeti) + Skrin Pilihan Zon/Misi (vertical slice penuh).
-- Fasa 6B : Zon 2-3 (14 misi handcrafted — Kampung Sempadan & Jambatan Logistik) — Babak 1 lengkap (V1 siap dimain).
-- Fasa 7A : Zon 4-5 (14 misi handcrafted — Hutan Bukitan & Stesen Pemancar) — kemas kini .pck.
-- Fasa 7B : Zon 6-7 (14 misi handcrafted — Loji Kuasa & Kem Tebusan) — kemas kini .pck.
-- Fasa 8A : Zon 8-9 (14 misi handcrafted — Kubu Konkrit & Terowong Bunker).
+- Fasa 6B : Zon 2–3 (14 misi handcrafted — Kampung Sempadan & Jambatan Logistik) — Babak 1 lengkap (V1 siap dimain).
+- Fasa 7A : Zon 4–5 (14 misi handcrafted — Hutan Bukitan & Stesen Pemancar) — kemas kini .pck.
+- Fasa 7B : Zon 6–7 (14 misi handcrafted — Loji Kuasa & Kem Tebusan) — kemas kini .pck.
+- Fasa 8A : Zon 8–9 (14 misi handcrafted — Kubu Konkrit & Terowong Bunker).
 - Fasa 8B : Zon 10 (7 misi — Menara Satelit & bos akhir Komander Daris) + Mod Last Stand & penggilapan akhir.
 
 ================================================================
 PANDUAN TERMUX STANDARD (SEGERAK, UNZIP & PUSH TANPA RALAT)
 ================================================================
-# Salin & jalankan satu blok untuk ekstrak Fasa 5 dan push ke GitHub
-cd ~ && ([ -d ~/Operasi_Daulat ] || git clone https://github.com/MuzRC/Operasi_Daulat.git) && cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fasa_5.zip -d ~/Operasi_Daulat && git status && git add -A && git commit -m "feat(fasa-5): Armory 3D berpusing, naik taraf/aksesori, Audio Prosedural & VFX gunfeel" && git pull --rebase --autostash origin main && git push origin main
+# Salin & jalankan satu blok untuk ekstrak Fasa 6A dan push ke GitHub
+cd ~ && ([ -d ~/Operasi_Daulat ] || git clone https://github.com/MuzRC/Operasi_Daulat.git) && cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fasa_6A.zip -d ~/Operasi_Daulat && git status && git add -A && git commit -m "feat(fasa-6a): Skrin Pilihan Kempen, MissionRunner generik & 7 misi handcrafted Zon 1" && git pull --rebase --autostash origin main && git push origin main
 
 # (Jika AI perlukan fail untuk disemak nanti, salin ke folder Download telefon)
 # cp ~/Operasi_Daulat/<laluan_fail> ~/storage/downloads/
 ================================================================
-KEMASKINI TERAKHIR: 2026-12-20 (Fasa 5 dijana)
+KEMASKINI TERAKHIR: 2026-12-20 (Fasa 6A dijana)
 ================================================================

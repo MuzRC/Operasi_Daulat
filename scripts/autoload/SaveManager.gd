@@ -396,3 +396,70 @@ func unlock_attachment(weapon_id: String, slot_name: String, att_id: String) -> 
 	_progress["unlocked_attachments"] = all_d
 	save_all()
 	progress_changed.emit()
+
+func is_mission_completed(mission_id: String) -> bool:
+	var map_var: Variant = _progress.get("completed_missions", {})
+	if map_var is Dictionary:
+		return (map_var as Dictionary).has(mission_id)
+	return false
+
+func get_mission_record(mission_id: String) -> Dictionary:
+	var map_var: Variant = _progress.get("completed_missions", {})
+	if map_var is Dictionary:
+		var rec_var: Variant = (map_var as Dictionary).get(mission_id, {})
+		if rec_var is Dictionary:
+			return (rec_var as Dictionary).duplicate(true)
+	return {}
+
+func mark_mission_completed(mission_id: String, summary: Dictionary) -> void:
+	if mission_id.is_empty():
+		return
+	var all_m: Dictionary = {}
+	if _progress.get("completed_missions", {}) is Dictionary:
+		all_m = (_progress["completed_missions"] as Dictionary).duplicate(true)
+	var prev: Dictionary = {}
+	if all_m.get(mission_id, {}) is Dictionary:
+		prev = all_m[mission_id] as Dictionary
+	var kills: int = int(summary.get("kills", 0))
+	var hs: int = int(summary.get("headshots", 0))
+	var sec: int = int(summary.get("elapsed_sec", 0))
+	var prev_best: int = int(prev.get("best_time", 99999))
+	var best_time: int = mini(prev_best, sec) if sec > 0 else prev_best
+	all_m[mission_id] = {
+		"cleared": true,
+		"runs": int(prev.get("runs", 0)) + 1,
+		"best_kills": maxi(int(prev.get("best_kills", 0)), kills),
+		"best_headshots": maxi(int(prev.get("best_headshots", 0)), hs),
+		"best_time": best_time,
+		"stealth_cleared": bool(prev.get("stealth_cleared", false)) or bool(summary.get("stealth_intact", false))
+	}
+	_progress["completed_missions"] = all_m
+	save_all()
+	progress_changed.emit()
+
+func get_highest_unlocked_zone() -> int:
+	return maxi(1, int(_progress.get("highest_unlocked_zone", 1)))
+
+func unlock_up_to_zone(zone_id: int) -> void:
+	var cur: int = get_highest_unlocked_zone()
+	if zone_id > cur:
+		_progress["highest_unlocked_zone"] = clampi(zone_id, 1, GameConfig.TOTAL_ZONES)
+		save_all()
+		progress_changed.emit()
+
+func get_zone_completed_count(zone_id: int) -> int:
+	var prefix: String = "z%02d_" % zone_id
+	var map_var: Variant = _progress.get("completed_missions", {})
+	if not (map_var is Dictionary):
+		return 0
+	var cnt: int = 0
+	for mk: Variant in (map_var as Dictionary).keys():
+		if str(mk).begins_with(prefix):
+			cnt += 1
+	return cnt
+
+func get_total_completed_count() -> int:
+	var map_var: Variant = _progress.get("completed_missions", {})
+	if map_var is Dictionary:
+		return (map_var as Dictionary).size()
+	return 0
