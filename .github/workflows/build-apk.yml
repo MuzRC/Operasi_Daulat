@@ -341,6 +341,26 @@ jobs:
           cp -r /tmp/godot_tpz/templates/* "$HOME/.local/share/godot/export_templates/$TEMPLATE_VER/"
           rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/godot_tpz
 
+      - name: 5a. Pasang Android Build Template & Plugin Native (Fasa 2)
+        if: env.BUILD_MODE == 'full_apk'
+        run: |
+          set -euo pipefail
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates"
+          SRC_ZIP=$(find "$TEMPLATE_DIR" -maxdepth 2 -name "android_source.zip" | head -n 1)
+          if [ -z "$SRC_ZIP" ] || [ ! -f "$SRC_ZIP" ]; then
+            echo "ERROR: android_source.zip tidak ditemui dalam $TEMPLATE_DIR"
+            exit 1
+          fi
+          TEMPLATE_VER=$(basename "$(dirname "$SRC_ZIP")")
+          echo "Menggunakan android_source.zip versi: $TEMPLATE_VER"
+
+          rm -rf android/build
+          mkdir -p android/build
+          unzip -q "$SRC_ZIP" -d android/build
+          printf '%s' "$TEMPLATE_VER" > android/.build_version
+
+          python3 tools/apply_android_updater_overlay.py
+
       - name: 5. Kemas Kini Versi & Tetapan Editor Godot
         run: |
           set -euo pipefail
@@ -492,6 +512,7 @@ jobs:
           set -euo pipefail
           mkdir -p build
 
+          echo "Memulakan export Gradle Release Android..."
           godot --headless --path . --export-release "Android" "build/operasi-daulat-unsigned.apk"
 
           if [ ! -f "build/operasi-daulat-unsigned.apk" ]; then
@@ -504,7 +525,7 @@ jobs:
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           echo "Build-Tools Digunakan: $BUILD_TOOLS"
 
-          "$BUILD_TOOLS/zipalign" -v -p 4 "build/operasi-daulat-unsigned.apk" "build/aligned.apk"
+          "$BUILD_TOOLS/zipalign" -f -v -p 4 "build/operasi-daulat-unsigned.apk" "build/aligned.apk"
 
           FINAL_APK_NAME="OperasiDaulat-v${APP_VERSION}-signed.apk"
           "$BUILD_TOOLS/apksigner" sign --ks release.keystore \
