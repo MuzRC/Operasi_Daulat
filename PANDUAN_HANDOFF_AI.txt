@@ -1,0 +1,127 @@
+================================================================
+PANDUAN HANDOFF AI — Operasi_Daulat
+AMARAN: Semua arahan & struktur di bawah DILARANG DIPADAM.
+================================================================
+
+[ARAHAN KEKAL — DILARANG DIPADAM]
+1. Jana kod penuh untuk fail yang perlu diperbaiki dan simpan ke dalam folder zip sekali dengan laluan fail.
+2. Hanya bagi link download zip dalam chat dan jangan tunjuk kod. Fail panduan AI teks juga perlu dikemaskini setiap kali fail zip dijana.
+3. Jangan jana kod tanpa arahan.
+4. Bagi arahan termux git pull, rebase dan git push supaya tiada error masa push fail melalui termux.
+5. Sentiasa semak fail yang diperlukan dan minta pengguna bagi fail jika tiada dengan memberikan arahan termux salin fail ke folder download telefon.
+6. Jika kerja jana fail terlalu panjang sentiasa guna cara jana berfasa dan maklumkan kepada pengguna, semasa kerja berfasa jangan jana fail dari fasa sebelumnya kecuali jika ada fail perlu diubah.
+7. Sentiasa rekod senarai kerja yang sudah dilaksanakan, yang sedang dilaksanakan dan yang dalam perancangan untuk dilaksanakan.
+8. Semak jika app ada butang update manual dalam app yang download update terus menerus walau skrin off dan auto install update selepas download dan elakkan install freeze.
+
+================================================================
+MAKLUMAT PROJEK & KEPUTUSAN REKA BENTUK
+================================================================
+- Nama Projek      : Operasi Daulat
+- Repositori GitHub: MuzRC/Operasi_Daulat (Public, branch: main)
+- Enjin            : Godot 4.6 (GL Compatibility renderer untuk Android & Windows)
+- Pakej Android    : com.muzrc.operasidaulat
+- Secrets GitHub   : GEMINI_API_KEY, KEY_ALIAS, KEY_PASSWORD, KEYSTORE_BASE64, STORE_PASSWORD (Lengkap)
+- Gaya Visual      : Low-poly taktikal berdetil (kemas, bukan kotak kosong)
+- Tema & Cerita    : Fiksyen taktikal — Unit Alpha vs Barisan Besi (Komander Daris sebagai bos akhir)
+- Unsur 72 Jam     : DIBUANG sepenuhnya atas arahan pengguna (tiada countdown serangan udara)
+- Struktur Kempen  : 10 Zon Utama x 7 Misi Handcrafted = 70 Misi
+                     (4 Misi Cerita Wajib + 3 Kontrak Unik bagi setiap Zon)
+                     + Mod berasingan: Last Stand (uji senjata max upgrade)
+- Senjata          : Mula dengan Pistol Taktikal + Assault Rifle asas;
+                     buka kunci & naik taraf (SMG, Shotgun, DMR/Sniper, Battle Rifle + aksesori) di Armory
+- Bahasa           : Asas UI Bahasa Melayu Malaysia (persediaan dwi-bahasa BM/EN di Fasa 1B)
+- Mod Build CI/CD  : full_apk (APK bertandatangan), pck_patch (.pck), windows_exe (.exe beta)
+- Versi CI/CD      : VERSION_OFFSET=0 (bermula bersih v1.0.x -> v1.1.0 secara monotonik)
+
+================================================================
+STATUS SEMAKAN ARAHAN KEKAL #8 (SISTEM KEMAS KINI DALAM APP)
+================================================================
+- Status semasa (Fasa 1A):
+  * Butang "SEMAK KEMAS KINI" sudah diletakkan dalam Menu Utama (paparan status jujur — belum aktif muat turun).
+  * Skema version.json & workflow CI/CD auto-update version.json sudah siap.
+- Perancangan:
+  * Fasa 1B: Logik pembacaan version.json atas talian & antaramuka dialog kemas kini.
+  * Fasa 2 : Modul/plugin Android native (Gradle, DownloadManager untuk muat turun berterusan
+             walaupun skrin padam, FileProvider, REQUEST_INSTALL_PACKAGES, auto-buka pemasang
+             selepas siap muat turun, serta pengendalian anti-freeze/retry tanpa gantung UI).
+
+================================================================
+STRUKTUR POKOK FAIL PROJEK (DIKEMASKINI — FASA 1A)
+================================================================
+Operasi_Daulat/
+├── .github/
+│   └── workflows/
+│       └── build-apk.yml
+├── scenes/
+│   └── main_menu.tscn
+├── scripts/
+│   ├── autoload/
+│   │   └── GameConfig.gd
+│   └── ui/
+│       └── MainMenu.gd
+├── .gitignore
+├── export_presets.cfg
+├── icon.svg
+├── PANDUAN_HANDOFF_AI.txt
+├── project.godot
+├── README.md
+└── version.json
+
+(Nota: Fail zip mengekstrak terus ke root repositori ~/Operasi_Daulat tanpa folder berlapis.)
+
+================================================================
+PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP)
+================================================================
+[SUDAH DILAKSANAKAN]
+- Rekod awal PANDUAN_HANDOFF_AI.txt dengan 8 arahan kekal.
+- Semakan repositori MuzRC/Operasi_Daulat, 5 GitHub Actions secrets & contoh build-apk (2).yml.
+- Penetapan konsep permainan (Godot 4.6, fiksyen taktikal, buang 72 jam, 10 Zon x 7 Misi handcrafted + Last Stand).
+- Fasa 1A (Selesai Dijana — Fail Zip: Operasi_Daulat_Fasa_1A.zip):
+  * Adaptasi penuh .github/workflows/build-apk.yml (full_apk, pck_patch, windows_exe, Step 5b validator, VERSION_OFFSET=0).
+  * Fail asas Godot 4.6: project.godot, export_presets.cfg (preset Android, AndroidPatch, Windows Desktop), .gitignore, version.json, icon.svg, README.md.
+  * Autoload minimum: scripts/autoload/GameConfig.gd.
+  * Menu Utama awal: scenes/main_menu.tscn & scripts/ui/MainMenu.gd (butang utama + panel maklumat peranti & status fasa + placeholder jujur Semak Kemas Kini).
+
+[SEDANG DILAKSANAKAN]
+- Menunggu pengguna push Fasa 1A ke GitHub (MuzRC/Operasi_Daulat) & uji workflow full_apk pertama di GitHub Actions (pastikan Step 5b & export APK hijau).
+
+[DALAM PERANCANGAN]
+- Fasa 1B : Skrin Tetapan Penuh (kawalan, auto-aim, auto-fire, gyro, grafik, FOV, audio, bahasa BM/EN), SaveManager.gd, rangka WeaponDatabase.gd, MissionDatabase.gd, AudioManager.gd (stub) & asas pembaca version.json.
+- Fasa 2  : Modul kemas kini Android native (Gradle build, DownloadManager skrin off, FileProvider, REQUEST_INSTALL_PACKAGES, auto-install anti-freeze) + laluan kemas kini .pck.
+- Fasa 3A : PlayerController.gd & TouchHUD.gd (gerak, lari, tunduk, lompat, ADS, gyro, auto-aim, auto-fire, lampu suluh/NVG) dengan model sementara.
+- Fasa 3B : ProceduralWeaponBuilder.gd (model senjata low-poly taktikal berlapis + aksesori) & alat taktikal (grenade, smoke, flashbang).
+- Fasa 4A : MapBuilder.gd (persekitaran modular berdetil, tong meletup, kotak pecah, cuaca/waktu, buka/tutup laluan) + arena ujian.
+- Fasa 4B : EnemyAI.gd (5 peranan: Pengawal, Rusher, Sniper laser merah, Operator Radio, Heavy) & CampaignManager.gd (7 jenis objektif, mid-mission twist, dialog radio, checkpoint).
+- Fasa 5  : Skrin Armory 3D (paparan senjata berpusing & upgrade), Audio Prosedural, VFX gunfeel & penalaan prestasi FPS.
+- Fasa 6A : Zon 1 (7 misi handcrafted — Pesisir & Jeti) sebagai vertical slice penuh.
+- Fasa 6B : Zon 2-3 (14 misi handcrafted — Kampung Sempadan & Jambatan Logistik) — Babak 1 lengkap (V1 siap dimain).
+- Fasa 7A : Zon 4-5 (14 misi handcrafted — Hutan Bukitan & Stesen Pemancar) — kemas kini .pck.
+- Fasa 7B : Zon 6-7 (14 misi handcrafted — Loji Kuasa & Kem Tebusan) — kemas kini .pck.
+- Fasa 8A : Zon 8-9 (14 misi handcrafted — Kubu Konkrit & Terowong Bunker).
+- Fasa 8B : Zon 10 (7 misi — Menara Satelit & bos akhir Komander Daris) + Mod Last Stand & penggilapan akhir.
+
+================================================================
+PANDUAN TERMUX STANDARD (SEGERAK, UNZIP & PUSH TANPA RALAT)
+================================================================
+# 1. Masuk folder repositori (clone jika belum ada)
+cd ~
+[ -d ~/Operasi_Daulat ] || git clone https://github.com/MuzRC/Operasi_Daulat.git
+cd ~/Operasi_Daulat
+
+# 2. Selaraskan dengan GitHub sebelum ekstrak zip
+git pull --rebase --autostash origin main
+
+# 3. Ekstrak fail zip daripada folder Download telefon (contoh Fasa 1A)
+unzip -o ~/storage/downloads/Operasi_Daulat_Fasa_1A.zip -d ~/Operasi_Daulat
+
+# 4. Semak fail berubah, commit dan push (rebase semula jika remote berubah)
+git status
+git add -A
+git commit -m "feat(fasa-1a): rangka projek Godot 4.6, CI/CD workflow & menu utama"
+git pull --rebase --autostash origin main && git push origin main
+
+# (Contoh arahan salin fail ke folder Download jika AI minta semakan fail nanti)
+# cp ~/Operasi_Daulat/<laluan_fail> ~/storage/downloads/
+================================================================
+KEMASKINI TERAKHIR: 2026-12-20 (Fasa 1A dijana)
+================================================================
