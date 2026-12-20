@@ -517,8 +517,8 @@ func _on_armory_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/armory_menu.tscn")
 
 func _on_last_stand_pressed() -> void:
-	AudioManager.play_ui_click()
-	_show_modal(Localization.t("modal_last_stand_title"), Localization.t("modal_last_stand_body"))
+	AudioManager.play_ui_confirm()
+	get_tree().change_scene_to_file("res://scenes/last_stand.tscn")
 
 func _on_settings_pressed() -> void:
 	AudioManager.play_ui_click()

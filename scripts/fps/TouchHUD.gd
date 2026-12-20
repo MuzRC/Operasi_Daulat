@@ -234,6 +234,34 @@ func show_result_overlay(is_victory: bool, summary: Dictionary) -> void:
 	_result_menu_btn.text = Localization.t("pause_main_menu")
 	_result_backdrop.visible = true
 
+func show_last_stand_over(stats: Dictionary) -> void:
+	_result_is_victory = false
+	_is_paused = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_joy_finger_idx = -1
+	_look_finger_idx = -1
+	_fire_finger_idx = -1
+	_ads_finger_idx = -1
+	_sprint_finger_idx = -1
+	_throw_finger_idx = -1
+	_joy_knob = Vector2.ZERO
+	_result_title.text = Localization.t("ls_over_title")
+	_result_title.add_theme_color_override("font_color", Color(0.94, 0.75, 0.30, 1.0))
+	var rec_tag: String = Localization.t("ls_new_record") if bool(stats.get("is_record", false)) else ""
+	_result_body.text = Localization.t("ls_over_body") % [
+		int(stats.get("wave", 1)),
+		int(stats.get("best_wave", 0)),
+		rec_tag,
+		int(stats.get("kills", 0)),
+		int(stats.get("headshots", 0)),
+		int(stats.get("credits", 0)),
+		int(stats.get("xp", 0))
+	]
+	_result_primary_btn.text = Localization.t("ls_btn_retry")
+	_result_secondary_btn.visible = false
+	_result_menu_btn.text = Localization.t("pause_main_menu")
+	_result_backdrop.visible = true
+
 func hide_result_overlay() -> void:
 	_result_backdrop.visible = false
 	_is_paused = false

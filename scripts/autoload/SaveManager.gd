@@ -463,3 +463,15 @@ func get_total_completed_count() -> int:
 	if map_var is Dictionary:
 		return (map_var as Dictionary).size()
 	return 0
+
+func get_last_stand_best_wave() -> int:
+	return maxi(0, int(_progress.get("last_stand_best_wave", 0)))
+
+func update_last_stand_best_wave(wave_num: int) -> bool:
+	var prev: int = get_last_stand_best_wave()
+	if wave_num > prev:
+		_progress["last_stand_best_wave"] = wave_num
+		save_all()
+		progress_changed.emit()
+		return true
+	return false

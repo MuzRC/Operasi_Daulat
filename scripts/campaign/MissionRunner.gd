@@ -464,6 +464,8 @@ func _on_mission_completed(summary: Dictionary) -> void:
 	var unlock_z: int = int(_mission_data.get("unlocks_zone", 0))
 	if unlock_z > 0:
 		SaveManager.unlock_up_to_zone(unlock_z)
+	if bool(_mission_data.get("campaign_finale", false)):
+		_campaign.call("queue_radio", "HQ", Localization.t("z10_finale_radio"), 5.5)
 	var next_id: String = MissionDatabase.get_next_playable_mission_id(_mission_id)
 	_hud.call("set_has_next_mission", not next_id.is_empty())
 	_player.call("set_paused", true)

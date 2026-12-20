@@ -24,27 +24,25 @@ MAKLUMAT PROJEK & KEPUTUSAN REKA BENTUK
 - Gaya Visual      : Low-poly taktikal berdetil (kemas, bukan kotak kosong)
 - Tema & Cerita    : Fiksyen taktikal — Unit Alpha vs Barisan Besi (Komander Daris sebagai bos akhir)
 - Unsur 72 Jam     : DIBUANG sepenuhnya atas arahan pengguna (tiada countdown serangan udara)
-- Struktur Kempen  : 10 Zon Utama x 7 Misi Handcrafted = 70 Misi
+- Struktur Kempen  : 10 Zon Utama x 7 Misi Handcrafted = 70 Misi (LENGKAP 100%!)
                      (4 Misi Cerita Wajib + 3 Kontrak Unik bagi setiap Zon)
-                     + Mod berasingan: Last Stand (uji senjata max upgrade)
-- Status Kempen    : BABAK 1 LENGKAP (V1 SIAP DIMAIN — Fasa 6B)!
-                     * Zon 1 — Pesisir & Jeti (7 misi, bos: Komander Razi)
-                     * Zon 2 — Kampung Sempadan (7 misi, peta desa baharu, bos: Kapten Harlan)
-                     * Zon 3 — Jambatan Logistik (7 misi, peta jambatan baharu, bos: Mejar Bakri)
-                     Zon 4–10 dijadual berfasa 7A–8B (boleh dihantar sebagai kemas kini .pck!)
-- Senjata          : Mula dengan Pistol Taktikal (M9-X) + Assault Rifle (AR-16 Daulat);
-                     buka kunci & naik taraf 5 stat (Tier 0-5) + 4 slot aksesori di Armory 3D
+                     + Mod berasingan: Last Stand (gelombang infiniti + rekod terbaik)
+- Ringkasan Zon    :
+  * Babak 1: Z01 Pesisir & Jeti (Razi), Z02 Kampung Sempadan (Harlan), Z03 Jambatan Logistik (Bakri)
+  * Babak 2: Z04 Hutan Bukitan (Guntur), Z05 Stesen Pemancar (Iskandar), Z06 Loji Kuasa (Darma), Z07 Kem Tebusan (Wira)
+  * Babak 3: Z08 Kubu Konkrit (Jagat), Z09 Terowong Bunker (Zharif), Z10 Menara Satelit (Bos Akhir: Komander Daris)
+- Senjata          : 6 senjata (M9-X, AR-16, Vektor CQB-9, Pemecah SG-12, DMR-76, BR-308) + upgrade Tier 0-5 & 4 slot aksesori di Armory 3D
 - Audio & VFX      : Sintesis Audio Prosedural AudioStreamWAV 16-bit mono (0 aset luar) + ImpactVFX pooled
 - Alat Taktikal    : Frag Grenade (letupan radial 8.5m), Smoke (tirai asap 10s, halang LOS AI), Flashbang (silau & stun AI)
-- Bahasa           : Dwi-bahasa penuh UI (Bahasa Melayu Malaysia & English) melalui Localization.gd
+- Bahasa           : Dwi-bahasa penuh UI (Bahasa Melayu Malaysia & English) — 761 kunci sepadan
 - Mod Build CI/CD  : full_apk (APK Gradle bertandatangan + plugin native), pck_patch (.pck), windows_exe (.exe beta)
 - Versi CI/CD      : VERSION_OFFSET=0 (bermula bersih v1.0.x -> v1.1.0 secara monotonik)
 
 ================================================================
 STATUS SEMAKAN ARAHAN KEKAL #8 (SISTEM KEMAS KINI DALAM APP)
 ================================================================
-- Status semasa (disemak semula pada Fasa 6B):
-  * Tiada perubahan diperlukan pada modul updater dalam Fasa 6B.
+- Status semasa (Fasa 8B — V1.0 FINAL):
+  * Tiada perubahan diperlukan pada modul updater dalam Fasa 8B.
   * Butang manual "SEMAK KEMAS KINI" / "CHECK UPDATE" dalam Menu Utama aktif dan
     tersambung ke UpdateChecker.gd + plugin Android native v2 (Fasa 2):
     - DownloadManager (muat turun berterusan latar belakang walau skrin off).
@@ -53,11 +51,11 @@ STATUS SEMAKAN ARAHAN KEKAL #8 (SISTEM KEMAS KINI DALAM APP)
       semakan izin REQUEST_INSTALL_PACKAGES + sambung auto-install pada onMainResume(),
       serta debounce 2.5s bagi elak install freeze.
     - Pemuat patch ringan .pck + pembersihan automatik jika APK baharu dipasang.
-  * Status ujian peranti: masih menunggu pengesahan binaan Gradle GitHub Actions
-    & ujian sebenar di telefon Android (termasuk pengurusan latar belakang peranti).
+  * Pengesahan akhir: perlu diuji melalui GitHub Actions (Step 5a Gradle overlay,
+    Step 5b semakan sintaks GDScript, Step 7 export APK) serta ujian pemasangan atas telefon Android.
 
 ================================================================
-STRUKTUR POKOK FAIL PROJEK (DIKEMASKINI — FASA 6B)
+STRUKTUR POKOK FAIL PROJEK (LENGKAP — FASA 8B / V1.0 FINAL)
 ================================================================
 Operasi_Daulat/
 ├── .github/workflows/
@@ -73,6 +71,7 @@ Operasi_Daulat/
 │   ├── campaign_select.tscn                                   [Fasa 6A]
 │   ├── combat_sandbox.tscn                                    [Fasa 4B]
 │   ├── fps_sandbox.tscn                                       [Fasa 3A]
+│   ├── last_stand.tscn                                        [Fasa 8B — Baharu]
 │   ├── main_menu.tscn                                         [Fasa 1A]
 │   ├── mission_runner.tscn                                    [Fasa 6A]
 │   ├── settings_menu.tscn                                     [Fasa 1B]
@@ -83,18 +82,25 @@ Operasi_Daulat/
 │   │   └── EnemyAI.gd                                         [Fasa 5]
 │   ├── autoload/
 │   │   ├── AudioManager.gd                                    [Fasa 5]
-│   │   ├── GameConfig.gd                                      [Fasa 6B — Dikemaskini]
-│   │   ├── Localization.gd                                    [Fasa 6B — Dikemaskini]
-│   │   ├── MissionDatabase.gd                                 [Fasa 6B — Dikemaskini: muat Zon 1–3]
-│   │   ├── SaveManager.gd                                     [Fasa 6A]
+│   │   ├── GameConfig.gd                                      [Fasa 8B — V1.0 FINAL]
+│   │   ├── Localization.gd                                    [Fasa 8B — 761 kunci]
+│   │   ├── MissionDatabase.gd                                 [Fasa 8B — Zon 1–10 (70 misi)]
+│   │   ├── SaveManager.gd                                     [Fasa 8B — +Best Wave Last Stand]
 │   │   ├── UpdateChecker.gd                                   [Fasa 2]
 │   │   └── WeaponDatabase.gd                                  [Fasa 5]
 │   ├── campaign/
 │   │   ├── CampaignManager.gd                                 [Fasa 6A]
-│   │   ├── MissionRunner.gd                                   [Fasa 6B — Dikemaskini: restore gate/weather CP]
+│   │   ├── MissionRunner.gd                                   [Fasa 8B — +Radio Finale]
 │   │   ├── Zone01Data.gd                                      [Fasa 6A]
-│   │   ├── Zone02Data.gd                                      [Fasa 6B — Baharu: 7 misi Zon 2]
-│   │   └── Zone03Data.gd                                      [Fasa 6B — Baharu: 7 misi Zon 3]
+│   │   ├── Zone02Data.gd                                      [Fasa 6B]
+│   │   ├── Zone03Data.gd                                      [Fasa 6B]
+│   │   ├── Zone04Data.gd                                      [Fasa 7A]
+│   │   ├── Zone05Data.gd                                      [Fasa 7A]
+│   │   ├── Zone06Data.gd                                      [Fasa 7B]
+│   │   ├── Zone07Data.gd                                      [Fasa 7B]
+│   │   ├── Zone08Data.gd                                      [Fasa 8A]
+│   │   ├── Zone09Data.gd                                      [Fasa 8A]
+│   │   └── Zone10Data.gd                                      [Fasa 8B — Baharu: Zon 10]
 │   ├── fps/
 │   │   ├── FpsSandbox.gd                                      [Fasa 3B]
 │   │   ├── ImpactVFX.gd                                       [Fasa 5]
@@ -102,16 +108,18 @@ Operasi_Daulat/
 │   │   ├── ProceduralWeaponBuilder.gd                         [Fasa 3B]
 │   │   ├── TacticalThrowable.gd                               [Fasa 5]
 │   │   ├── TargetDummy.gd                                     [Fasa 3B]
-│   │   └── TouchHUD.gd                                        [Fasa 6A]
+│   │   └── TouchHUD.gd                                        [Fasa 8B — +Last Stand Over]
+│   ├── modes/
+│   │   └── LastStandMode.gd                                   [Fasa 8B — Baharu]
 │   ├── ui/
 │   │   ├── ArmoryMenu.gd                                      [Fasa 5]
 │   │   ├── CampaignSelectMenu.gd                              [Fasa 6A]
-│   │   ├── MainMenu.gd                                        [Fasa 6A]
+│   │   ├── MainMenu.gd                                        [Fasa 8B — +Buka Last Stand]
 │   │   └── SettingsMenu.gd                                    [Fasa 1B]
 │   └── world/
 │       ├── DestructibleProp.gd                                [Fasa 5]
 │       ├── GateBarrier.gd                                     [Fasa 4A]
-│       ├── MapBuilder.gd                                      [Fasa 6B — Dikemaskini: 3 layout biome]
+│       ├── MapBuilder.gd                                      [Fasa 8B — 10/10 layout biome]
 │       ├── ObjectivePoint.gd                                  [Fasa 5]
 │       ├── WeatherController.gd                               [Fasa 4A]
 │       └── WorldSandbox.gd                                    [Fasa 4A]
@@ -120,54 +128,51 @@ Operasi_Daulat/
 ├── .gitignore                                                 [Fasa 2]
 ├── export_presets.cfg                                         [Fasa 2]
 ├── icon.svg                                                   [Fasa 1A]
-├── PANDUAN_HANDOFF_AI.txt                                     [Fasa 6B — Dikemaskini]
+├── PANDUAN_HANDOFF_AI.txt                                     [Fasa 8B — Dikemaskini]
 ├── project.godot                                              [Fasa 1B]
 ├── README.md                                                  [Fasa 1A]
 └── version.json                                               [Fasa 1A]
 
 ================================================================
-PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP)
+PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP — SEMUA SELESAI!)
 ================================================================
 [SUDAH DILAKSANAKAN]
 - Rekod awal PANDUAN_HANDOFF_AI.txt dengan 8 arahan kekal.
 - Semakan repositori MuzRC/Operasi_Daulat, 5 GitHub Actions secrets & contoh build-apk (2).yml.
 - Penetapan konsep permainan (Godot 4.6, fiksyen taktikal, buang 72 jam, 10 Zon x 7 Misi handcrafted + Last Stand).
 - Fasa 1A (Operasi_Daulat_Fasa_1A.zip): Rangka projek Godot 4.6, CI/CD, GameConfig & Menu Utama awal.
-- Fasa 1B (Operasi_Daulat_Fasa_1B.zip): Skrin Tetapan Penuh (4 tab, debounce slider), dwi-bahasa BM/EN, SaveManager, AudioManager, WeaponDatabase, MissionDatabase & penyemak version.json.
-- Fasa 2  (Operasi_Daulat_Fasa_2.zip): Plugin updater Android native v2 (DownloadManager skrin off, FileProvider, BroadcastReceiver, auto-install anti-freeze), Step 5a Gradle overlay & pemuat patch .pck.
+- Fasa 1B (Operasi_Daulat_Fasa_1B.zip): Tetapan 4 tab BM/EN, SaveManager, AudioManager, WeaponDatabase, MissionDatabase & UpdateChecker.
+- Fasa 2  (Operasi_Daulat_Fasa_2.zip): Plugin updater Android native v2 (DownloadManager skrin off, FileProvider, BroadcastReceiver, auto-install anti-freeze), Step 5a Gradle overlay & pemuat .pck.
 - Fasa 3A (Operasi_Daulat_Fasa_3A.zip): PlayerController FPS, TouchHUD multitouch, TargetDummy & Lapang Sasar 10m–50m.
-- Fasa 3B (Operasi_Daulat_Fasa_3B.zip): 6 model senjata low-poly berlapis + 4 slot aksesori, laser, skop 4x & alat taktikal (Frag, Smoke, Flashbang).
-- Fasa 4A (Operasi_Daulat_Fasa_4A.zip): MapBuilder modular, tong meletup berantai, kotak pecah, pintu laluan dinamik, 12 cuaca/waktu & Arena Dunia.
+- Fasa 3B (Operasi_Daulat_Fasa_3B.zip): 6 senjata low-poly berlapis + 4 slot aksesori, laser, skop 4x & alat taktikal (Frag/Smoke/Flashbang).
+- Fasa 4A (Operasi_Daulat_Fasa_4A.zip): MapBuilder modular, tong meletup berantai, kotak pecah, pintu laluan dinamik, 12 cuaca & Arena Dunia.
 - Fasa 4B (Operasi_Daulat_Fasa_4B.zip): EnemyAI 5 peranan, ObjectivePoint, CampaignManager & misi ujian Tempur AI.
 - Fasa 5  (Operasi_Daulat_Fasa_5.zip): Armory 3D berpusing, naik taraf 5 stat & aksesori, Audio Prosedural PCM & VFX gunfeel.
-- Fasa 6A (Operasi_Daulat_Fasa_6A.zip): Skrin Pilihan Kempen, MissionRunner generik & 7 misi handcrafted Zon 1 (Pesisir & Jeti).
-- Fasa 6B (Operasi_Daulat_Fasa_6B.zip — Selesai Dijana, BABAK 1 LENGKAP / V1 SIAP DIMAIN):
-  * scripts/world/MapBuilder.gd (dinaik taraf dengan 2 susun atur biome berbeza sepenuhnya selain coastal_pier):
-    - border_village: anak sungai & jambatan kayu, 4 rumah kampung bertiang beratap zink berlampu, gerai pasar, pagar kayu/buluh, tangki air kayu sniper, Balai Raya & dusun tropika.
-    - logistics_bridge: plaza tol selatan, jambatan keluli kekuda melintas jurang sungai, 3 trak kargo sebagai pelindung dinamik, rel konkrit, 2 menara kawalan & depot radar utara.
-  * scripts/campaign/Zone02Data.gd (7 misi handcrafted Zon 2 Kampung Sempadan: S1 Sempadan Berkabut, S2 Lorong Terkepung, S3 Api Dalam Kampung + twist heavy_rain, S4 Ketua Kampung Besi / Bos Kapten Harlan + tahan 24s, Kontrak A Pengawas Tangki Air, Kontrak B Malam Tanpa Bunyi [+380 CR], Kontrak C Kepungan Balai).
-  * scripts/campaign/Zone03Data.gd (7 misi handcrafted Zon 3 Jambatan Logistik: S1 Tol Pertama, S2 Konvoi Terhenti, S3 Asap Di Atas Sungai + twist storm_dusk, S4 Runtuh Jambatan / Bos Mejar Bakri + emergency_red + tahan 25s [buka Zon 4], Kontrak A Langit Besi, Kontrak B Sabotaj Konvoi [+420 CR], Kontrak C Terowong Utara).
-  * scripts/campaign/MissionRunner.gd (baiki pemulihan pintu/cuaca langkah lepas semasa resume checkpoint).
-  * scripts/autoload/MissionDatabase.gd (muat Zone01Data, Zone02Data & Zone03Data -> 21 misi aktif!).
-  * Kemaskini GameConfig.gd (FASA 6B) & Localization.gd (414 kunci BM/EN sepadan).
+- Fasa 6A (Operasi_Daulat_Fasa_6A.zip): Skrin Pilihan Kempen, MissionRunner generik & 7 misi Zon 1.
+- Fasa 6B (Operasi_Daulat_Fasa_6B.zip): Babak 1 lengkap — peta kampung & jambatan, Zon 2–3 (14 misi).
+- Fasa 7A (Operasi_Daulat_Fasa_7A.zip): Babak 2 separuh — peta hutan & pemancar, Zon 4–5 (14 misi).
+- Fasa 7B (Operasi_Daulat_Fasa_7B.zip): Babak 2 lengkap — peta loji kuasa & kem tebusan, Zon 6–7 (14 misi).
+- Fasa 8A (Operasi_Daulat_Fasa_8A.zip): Babak 3 bermula — peta kubu konkrit & terowong bunker, Zon 8–9 (14 misi).
+- Fasa 8B (Operasi_Daulat_Fasa_8B.zip — Selesai Dijana, V1.0 FINAL LENGKAP!):
+  * scripts/world/MapBuilder.gd (peta biome ke-10: satellite_spire — helipad selatan, 2 radar array, generator, menara tinjau timur/barat, Teras Menara utara & Menara Satelit 25m!).
+  * scripts/campaign/Zone10Data.gd (7 misi handcrafted Zon 10 Menara Satelit: S1 Tangga Ribut, S2 Garis Kilat, S3 Kunci Akhir + twist emergency_red, S4 Operasi Daulat / Bos Akhir Komander Daris + tahan helipad 35s, Kontrak A Langit Ribut, Kontrak B Operasi Hening [+750 CR], Kontrak C Teras Daris [+1200 CR]).
+  * scenes/last_stand.tscn & scripts/modes/LastStandMode.gd (Mod bertahan gelombang infiniti dengan pertukaran cuaca, boss VIP setiap gelombang ke-3, rehat 5s + bekalan auto, segar semula tong/kotak & ganjaran Kredit/XP terus ke SaveManager).
+  * Kemaskini MissionDatabase.gd (muat Zone01Data–Zone10Data -> 70/70 misi!), SaveManager.gd (rekod Best Wave Last Stand), TouchHUD.gd (show_last_stand_over), MissionRunner.gd (radio tamat kempen Z10_S4), MainMenu.gd (butang MOD LAST STAND terus buka last_stand.tscn), GameConfig.gd (V1.0 FINAL) & Localization.gd (761 kunci BM/EN sepadan).
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna push Fasa 6B ke GitHub (MuzRC/Operasi_Daulat), jalankan build full_apk (sahkan Step 5a Gradle overlay, Step 5b validator GDScript & Step 7 export APK), serta uji penuh Babak 1 (21 misi merentas Zon 1–3).
+- Pengguna ekstrak Fasa 8B & PUSH SEKALI semua fasa terkumpul ke GitHub (MuzRC/Operasi_Daulat), jalankan build full_apk di GitHub Actions & uji penuh atas telefon Android.
 
 [DALAM PERANCANGAN]
-- Fasa 7A : Zon 4–5 (14 misi handcrafted — Hutan Bukitan & Stesen Pemancar, layout peta khusus) — kemas kini .pck.
-- Fasa 7B : Zon 6–7 (14 misi handcrafted — Loji Kuasa & Kem Tebusan, layout peta khusus) — kemas kini .pck.
-- Fasa 8A : Zon 8–9 (14 misi handcrafted — Kubu Konkrit & Terowong Bunker, layout peta khusus).
-- Fasa 8B : Zon 10 (7 misi — Menara Satelit & bos akhir Komander Daris) + Mod Last Stand & penggilapan akhir.
+- Ujian lapangan pasca-V1.0 pada peranti Android (balancing damage/HP bos, prestasi FPS pada cuaca ribut, pengujian updater DownloadManager & auto-install) serta sebarang kemas kini/tampalan kecil .pck jika ada maklum balas pemain.
 
 ================================================================
-PANDUAN TERMUX STANDARD (SEGERAK, UNZIP & PUSH TANPA RALAT)
+PANDUAN TERMUX FINAL (PULL + REBASE + UNZIP 8B + COMMIT & PUSH SEKALI!)
 ================================================================
-# Salin & jalankan satu blok untuk ekstrak Fasa 6B dan push ke GitHub
-cd ~ && ([ -d ~/Operasi_Daulat ] || git clone https://github.com/MuzRC/Operasi_Daulat.git) && cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fasa_6B.zip -d ~/Operasi_Daulat && git status && git add -A && git commit -m "feat(fasa-6b): Babak 1 lengkap — peta kampung & jambatan, Zon 2-3 (14 misi handcrafted)" && git pull --rebase --autostash origin main && git push origin main
+# Semua perubahan fasa terkumpul dipush sekali ke GitHub (tiada git clone):
+cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fasa_8B.zip -d ~/Operasi_Daulat && git status && git add -A && (git diff --cached --quiet || git commit -m "feat(v1.0-final): lengkap 10 Zon (70 misi), Bos Komander Daris & Mod Last Stand") && git pull --rebase --autostash origin main && git push origin main
 
-# (Jika AI perlukan fail untuk disemak nanti, salin ke folder Download telefon)
+# (Jika AI perlukan fail untuk disemak selepas ujian Actions, salin ke folder Download):
 # cp ~/Operasi_Daulat/<laluan_fail> ~/storage/downloads/
 ================================================================
-KEMASKINI TERAKHIR: 2026-12-20 (Fasa 6B dijana)
+KEMASKINI TERAKHIR: 2026-12-20 (Fasa 8B / V1.0 FINAL dijana)
 ================================================================

@@ -5,7 +5,7 @@ extends Node
 # serta maklumat peranti & versi.
 
 const APP_NAME: String = "OPERASI DAULAT"
-const PHASE_TAG: String = "FASA 6B"
+const PHASE_TAG: String = "V1.0 FINAL (8B)"
 const REPO_SLUG: String = "MuzRC/Operasi_Daulat"
 const VERSION_JSON_URL: String = "https://raw.githubusercontent.com/MuzRC/Operasi_Daulat/main/version.json"
 const ACTIVE_PATCH_META_PATH: String = "user://active_patch.json"
@@ -31,8 +31,8 @@ const MODULE_STATUS: Dictionary = {
 	"fps_engine": "Lengkap — PlayerController, TouchHUD, 6 Senjata Low-Poly, Aksesori & Alat Taktikal (Fasa 3B)",
 	"world_ai": "Lengkap — MapBuilder, 12 Cuaca, 5 Peranan AI Musuh & CampaignManager (Fasa 4B)",
 	"armory_audio": "Aktif — Armory 3D, Upgrade/Aksesori, Audio Prosedural & VFX Gunfeel (Fasa 5)",
-	"campaign_zones": "Babak 1 Lengkap — Zon 1–3 (21 Misi Handcrafted, 3 Peta Biome Berbeza, Fasa 6B) | Zon 4–10 (Fasa 7A–8B)",
-	"last_stand": "Dirancang (Fasa 8B)"
+	"campaign_zones": "LENGKAP — 10 Zon x 7 Misi (70 Misi Handcrafted, 10 Peta Biome Berbeza)",
+	"last_stand": "Aktif — Gelombang Bertahan & Rekod Terbaik (Fasa 8B)"
 }
 
 var _mounted_patch_version: int = 0
