@@ -29,45 +29,59 @@ MAKLUMAT PROJEK & KEPUTUSAN REKA BENTUK
                      + Mod berasingan: Last Stand (uji senjata max upgrade)
 - Senjata          : Mula dengan Pistol Taktikal + Assault Rifle asas;
                      buka kunci & naik taraf (SMG, Shotgun, DMR/Sniper, Battle Rifle + aksesori) di Armory
-- Bahasa           : Asas UI Bahasa Melayu Malaysia (persediaan dwi-bahasa BM/EN di Fasa 1B)
+- Bahasa           : Dwi-bahasa penuh UI (Bahasa Melayu Malaysia & English) melalui Localization.gd
 - Mod Build CI/CD  : full_apk (APK bertandatangan), pck_patch (.pck), windows_exe (.exe beta)
 - Versi CI/CD      : VERSION_OFFSET=0 (bermula bersih v1.0.x -> v1.1.0 secara monotonik)
 
 ================================================================
 STATUS SEMAKAN ARAHAN KEKAL #8 (SISTEM KEMAS KINI DALAM APP)
 ================================================================
-- Status semasa (Fasa 1A):
-  * Butang "SEMAK KEMAS KINI" sudah diletakkan dalam Menu Utama (paparan status jujur — belum aktif muat turun).
-  * Skema version.json & workflow CI/CD auto-update version.json sudah siap.
+- Status semasa (Fasa 1B):
+  * Butang "SEMAK KEMAS KINI" / "CHECK UPDATE" aktif menyemak version.json atas talian
+    melalui scripts/autoload/UpdateChecker.gd (HTTPRequest dengan cache-busting, timeout 12s,
+    kawal tindihan permintaan, semakan platform Android APK vs .pck patch vs Windows .exe,
+    serta paparan release notes & saiz fail).
+  * Jika URL muat turun wujud pada keluaran GitHub, dialog menyediakan pilihan sementara
+    buka pautan pelayar (OS.shell_open) dan secara jujur memaklumkan status native updater.
+  * Belum aktif lagi: muat turun berterusan latar belakang ketika skrin telefon padam &
+    auto-install anti-freeze — masih menunggu modul Android native Fasa 2.
 - Perancangan:
-  * Fasa 1B: Logik pembacaan version.json atas talian & antaramuka dialog kemas kini.
-  * Fasa 2 : Modul/plugin Android native (Gradle, DownloadManager untuk muat turun berterusan
-             walaupun skrin padam, FileProvider, REQUEST_INSTALL_PACKAGES, auto-buka pemasang
-             selepas siap muat turun, serta pengendalian anti-freeze/retry tanpa gantung UI).
+  * Fasa 2 : Modul/plugin Android native (Gradle build, DownloadManager untuk muat turun
+             berterusan walau skrin off, notifikasi kemajuan, FileProvider,
+             REQUEST_INSTALL_PACKAGES, auto-buka pemasang selepas muat turun selesai,
+             pengendalian anti-freeze/retry tanpa gantung UI) + pemuat patch .pck.
 
 ================================================================
-STRUKTUR POKOK FAIL PROJEK (DIKEMASKINI — FASA 1A)
+STRUKTUR POKOK FAIL PROJEK (DIKEMASKINI — FASA 1B)
 ================================================================
 Operasi_Daulat/
 ├── .github/
 │   └── workflows/
-│       └── build-apk.yml
+│       └── build-apk.yml                [Fasa 1A]
 ├── scenes/
-│   └── main_menu.tscn
+│   ├── main_menu.tscn                   [Fasa 1A]
+│   └── settings_menu.tscn               [Fasa 1B — Baharu]
 ├── scripts/
 │   ├── autoload/
-│   │   └── GameConfig.gd
+│   │   ├── AudioManager.gd              [Fasa 1B — Baharu]
+│   │   ├── GameConfig.gd                [Fasa 1B — Dikemaskini]
+│   │   ├── Localization.gd              [Fasa 1B — Baharu]
+│   │   ├── MissionDatabase.gd           [Fasa 1B — Baharu]
+│   │   ├── SaveManager.gd               [Fasa 1B — Baharu]
+│   │   ├── UpdateChecker.gd             [Fasa 1B — Baharu]
+│   │   └── WeaponDatabase.gd            [Fasa 1B — Baharu]
 │   └── ui/
-│       └── MainMenu.gd
-├── .gitignore
-├── export_presets.cfg
-├── icon.svg
-├── PANDUAN_HANDOFF_AI.txt
-├── project.godot
-├── README.md
-└── version.json
+│       ├── MainMenu.gd                  [Fasa 1B — Dikemaskini]
+│       └── SettingsMenu.gd              [Fasa 1B — Baharu]
+├── .gitignore                           [Fasa 1A]
+├── export_presets.cfg                   [Fasa 1A]
+├── icon.svg                             [Fasa 1A]
+├── PANDUAN_HANDOFF_AI.txt               [Fasa 1B — Dikemaskini]
+├── project.godot                        [Fasa 1B — Dikemaskini]
+├── README.md                            [Fasa 1A]
+└── version.json                         [Fasa 1A]
 
-(Nota: Fail zip mengekstrak terus ke root repositori ~/Operasi_Daulat tanpa folder berlapis.)
+(Nota: Fail zip Fasa 1B hanya mengandungi fail baharu & fail yang diubah, diekstrak terus ke ~/Operasi_Daulat.)
 
 ================================================================
 PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP)
@@ -76,18 +90,25 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP)
 - Rekod awal PANDUAN_HANDOFF_AI.txt dengan 8 arahan kekal.
 - Semakan repositori MuzRC/Operasi_Daulat, 5 GitHub Actions secrets & contoh build-apk (2).yml.
 - Penetapan konsep permainan (Godot 4.6, fiksyen taktikal, buang 72 jam, 10 Zon x 7 Misi handcrafted + Last Stand).
-- Fasa 1A (Selesai Dijana — Fail Zip: Operasi_Daulat_Fasa_1A.zip):
+- Fasa 1A (Selesai Dijana — Operasi_Daulat_Fasa_1A.zip):
   * Adaptasi penuh .github/workflows/build-apk.yml (full_apk, pck_patch, windows_exe, Step 5b validator, VERSION_OFFSET=0).
-  * Fail asas Godot 4.6: project.godot, export_presets.cfg (preset Android, AndroidPatch, Windows Desktop), .gitignore, version.json, icon.svg, README.md.
-  * Autoload minimum: scripts/autoload/GameConfig.gd.
-  * Menu Utama awal: scenes/main_menu.tscn & scripts/ui/MainMenu.gd (butang utama + panel maklumat peranti & status fasa + placeholder jujur Semak Kemas Kini).
+  * Fail asas Godot 4.6: project.godot, export_presets.cfg, .gitignore, version.json, icon.svg, README.md.
+  * Autoload GameConfig.gd serta Menu Utama awal (main_menu.tscn & MainMenu.gd).
+- Fasa 1B (Selesai Dijana — Operasi_Daulat_Fasa_1B.zip):
+  * Dwi-bahasa BM / EN penuh melalui autoload Localization.gd.
+  * SaveManager.gd (simpan/muat atomic user://operasi_daulat_save.json, semua tetapan pemain, struktur progres kempen/armory, serta paparan FPS overlay global).
+  * AudioManager.gd (cipta bus audio Master/SFX/Music/Radio secara dinamik + kawalan dB + haptics Android).
+  * WeaponDatabase.gd (rangka 6 senjata permulaan & buka kunci + kategori upgrade & slot aksesori).
+  * MissionDatabase.gd (rangka 10 Zon x 7 Misi handcrafted = 70 slot tanpa had masa 72 jam).
+  * UpdateChecker.gd (pembaca version.json atas talian, perbandingan APK/.pck/Windows, dialog jujur).
+  * Skrin Tetapan Penuh (settings_menu.tscn & SettingsMenu.gd — 4 tab: Kawalan, Grafik, Audio, Paparan + pratonton crosshair langsung + pengesahan reset).
+  * Kemaskini project.godot (daftar 7 autoload), GameConfig.gd (FASA 1B & pengiraan build code tempatan), dan MainMenu.gd (dwi-bahasa, pautan Tetapan, dialog kemas kini sebenar, ringkasan rangka senjata/misi).
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna push Fasa 1A ke GitHub (MuzRC/Operasi_Daulat) & uji workflow full_apk pertama di GitHub Actions (pastikan Step 5b & export APK hijau).
+- Menunggu pengguna push Fasa 1B ke GitHub (MuzRC/Operasi_Daulat), uji workflow full_apk di GitHub Actions (Step 5b validator & export APK), serta uji skrin Tetapan, tukar bahasa BM/EN & butang Semak Kemas Kini pada telefon.
 
 [DALAM PERANCANGAN]
-- Fasa 1B : Skrin Tetapan Penuh (kawalan, auto-aim, auto-fire, gyro, grafik, FOV, audio, bahasa BM/EN), SaveManager.gd, rangka WeaponDatabase.gd, MissionDatabase.gd, AudioManager.gd (stub) & asas pembaca version.json.
-- Fasa 2  : Modul kemas kini Android native (Gradle build, DownloadManager skrin off, FileProvider, REQUEST_INSTALL_PACKAGES, auto-install anti-freeze) + laluan kemas kini .pck.
+- Fasa 2  : Modul kemas kini Android native (Gradle build, DownloadManager skrin off, FileProvider, REQUEST_INSTALL_PACKAGES, auto-install anti-freeze) + pemuat kemas kini .pck.
 - Fasa 3A : PlayerController.gd & TouchHUD.gd (gerak, lari, tunduk, lompat, ADS, gyro, auto-aim, auto-fire, lampu suluh/NVG) dengan model sementara.
 - Fasa 3B : ProceduralWeaponBuilder.gd (model senjata low-poly taktikal berlapis + aksesori) & alat taktikal (grenade, smoke, flashbang).
 - Fasa 4A : MapBuilder.gd (persekitaran modular berdetil, tong meletup, kotak pecah, cuaca/waktu, buka/tutup laluan) + arena ujian.
@@ -103,25 +124,11 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP)
 ================================================================
 PANDUAN TERMUX STANDARD (SEGERAK, UNZIP & PUSH TANPA RALAT)
 ================================================================
-# 1. Masuk folder repositori (clone jika belum ada)
-cd ~
-[ -d ~/Operasi_Daulat ] || git clone https://github.com/MuzRC/Operasi_Daulat.git
-cd ~/Operasi_Daulat
+# Salin & jalankan satu blok untuk ekstrak Fasa 1B dan push ke GitHub
+cd ~ && ([ -d ~/Operasi_Daulat ] || git clone https://github.com/MuzRC/Operasi_Daulat.git) && cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fasa_1B.zip -d ~/Operasi_Daulat && git status && git add -A && git commit -m "feat(fasa-1b): skrin tetapan penuh, dwi-bahasa BM/EN, SaveManager, database senjata/misi & UpdateChecker" && git pull --rebase --autostash origin main && git push origin main
 
-# 2. Selaraskan dengan GitHub sebelum ekstrak zip
-git pull --rebase --autostash origin main
-
-# 3. Ekstrak fail zip daripada folder Download telefon (contoh Fasa 1A)
-unzip -o ~/storage/downloads/Operasi_Daulat_Fasa_1A.zip -d ~/Operasi_Daulat
-
-# 4. Semak fail berubah, commit dan push (rebase semula jika remote berubah)
-git status
-git add -A
-git commit -m "feat(fasa-1a): rangka projek Godot 4.6, CI/CD workflow & menu utama"
-git pull --rebase --autostash origin main && git push origin main
-
-# (Contoh arahan salin fail ke folder Download jika AI minta semakan fail nanti)
+# (Jika AI perlukan fail untuk disemak nanti, salin ke folder Download telefon)
 # cp ~/Operasi_Daulat/<laluan_fail> ~/storage/downloads/
 ================================================================
-KEMASKINI TERAKHIR: 2026-12-20 (Fasa 1A dijana)
+KEMASKINI TERAKHIR: 2026-12-20 (Fasa 1B dijana)
 ================================================================

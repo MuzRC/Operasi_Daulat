@@ -1,8 +1,8 @@
 extends Control
 
-# Menu Utama Awal — Operasi Daulat (Fasa 1A)
-# Dibina secara programatik supaya ringan, responsif pada semua nisbah skrin telefon,
-# dan mudah diperluaskan apabila Fasa 1B–8B masuk.
+# Menu Utama — Operasi Daulat (Fasa 1B)
+# Menyokong dwi-bahasa BM/EN, pautan terus ke skrin Tetapan Penuh,
+# serta semakan kemas kini version.json atas talian melalui UpdateChecker.
 
 const COL_BG_TOP: Color = Color(0.06, 0.09, 0.08, 1.0)
 const COL_BG_PANEL: Color = Color(0.09, 0.13, 0.12, 0.90)
@@ -13,18 +13,47 @@ const COL_TEXT_MAIN: Color = Color(0.92, 0.95, 0.93, 1.0)
 const COL_TEXT_DIM: Color = Color(0.62, 0.70, 0.67, 1.0)
 const COL_DANGER: Color = Color(0.86, 0.33, 0.30, 1.0)
 
+var _badge_lbl: Label
+var _ver_lbl: Label
+var _sub_lbl: Label
+var _title_lbl: Label
+var _btn_play: Button
+var _btn_armory: Button
+var _btn_last_stand: Button
+var _btn_settings: Button
+var _btn_update: Button
+var _btn_quit: Button
+var _card_title_lbl: Label
+var _card_info_lbl: Label
+var _btn_diag: Button
+var _foot_lbl: Label
+
 var _modal_backdrop: ColorRect
 var _modal_title_lbl: Label
 var _modal_body_lbl: Label
+var _modal_cancel_btn: Button
 var _modal_action_btn: Button
-var _modal_is_quit: bool = false
+var _modal_mode: String = "close"
+var _modal_url: String = ""
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	resized.connect(queue_redraw)
+	Localization.language_changed.connect(_on_language_changed)
+	UpdateChecker.check_started.connect(_on_update_check_started)
+	UpdateChecker.check_finished.connect(_on_update_check_finished)
 	_build_ui()
 	_build_modal()
+	_apply_translations()
 	queue_redraw()
+
+func _exit_tree() -> void:
+	if Localization.language_changed.is_connected(_on_language_changed):
+		Localization.language_changed.disconnect(_on_language_changed)
+	if UpdateChecker.check_started.is_connected(_on_update_check_started):
+		UpdateChecker.check_started.disconnect(_on_update_check_started)
+	if UpdateChecker.check_finished.is_connected(_on_update_check_finished):
+		UpdateChecker.check_finished.disconnect(_on_update_check_finished)
 
 func _draw() -> void:
 	var w: float = size.x
@@ -32,10 +61,8 @@ func _draw() -> void:
 	if w <= 0.0 or h <= 0.0:
 		return
 
-	# Latar taktikal asas
 	draw_rect(Rect2(Vector2.ZERO, size), COL_BG_TOP, true)
 
-	# Grid koordinat taktikal halus
 	var grid_col: Color = Color(0.16, 0.25, 0.22, 0.32)
 	var step: float = 56.0
 	var x: float = 0.0
@@ -47,7 +74,6 @@ func _draw() -> void:
 		draw_line(Vector2(0.0, y), Vector2(w, y), grid_col, 1.0)
 		y += step
 
-	# Corak radar halus di sebelah kanan
 	var center: Vector2 = Vector2(w * 0.74, h * 0.50)
 	var max_r: float = minf(w, h) * 0.42
 	var ring_col: Color = Color(0.23, 0.66, 0.54, 0.16)
@@ -59,7 +85,6 @@ func _draw() -> void:
 	draw_line(Vector2(center.x, center.y - max_r * 1.12), Vector2(center.x, center.y + max_r * 1.12), ring_col, 1.0)
 	draw_circle(center, 5.0, Color(0.94, 0.75, 0.30, 0.65))
 
-	# Jalur emas nipis di bahagian atas & bawah
 	draw_rect(Rect2(0.0, 0.0, w, 4.0), COL_ACCENT_GOLD, true)
 	draw_rect(Rect2(0.0, h - 3.0, w, 3.0), Color(0.23, 0.66, 0.54, 0.55), true)
 
@@ -78,32 +103,27 @@ func _build_ui() -> void:
 	root_vbox.add_theme_constant_override("separation", 18)
 	margin.add_child(root_vbox)
 
-	# Baris atas: tajuk + lencana versi
 	var top_bar: HBoxContainer = HBoxContainer.new()
 	top_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vbox.add_child(top_bar)
 
-	var badge_lbl: Label = Label.new()
-	badge_lbl.text = "● %s  |  %s" % [GameConfig.PHASE_TAG, GameConfig.REPO_SLUG]
-	badge_lbl.add_theme_font_size_override("font_size", 16)
-	badge_lbl.add_theme_color_override("font_color", COL_ACCENT_TEAL)
-	badge_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_bar.add_child(badge_lbl)
+	_badge_lbl = Label.new()
+	_badge_lbl.add_theme_font_size_override("font_size", 16)
+	_badge_lbl.add_theme_color_override("font_color", COL_ACCENT_TEAL)
+	_badge_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_bar.add_child(_badge_lbl)
 
-	var ver_lbl: Label = Label.new()
-	ver_lbl.text = "v%s" % GameConfig.get_app_version()
-	ver_lbl.add_theme_font_size_override("font_size", 18)
-	ver_lbl.add_theme_color_override("font_color", COL_ACCENT_GOLD)
-	top_bar.add_child(ver_lbl)
+	_ver_lbl = Label.new()
+	_ver_lbl.add_theme_font_size_override("font_size", 18)
+	_ver_lbl.add_theme_color_override("font_color", COL_ACCENT_GOLD)
+	top_bar.add_child(_ver_lbl)
 
-	# Kandungan utama dua lajur (kiri: menu, kanan: kad status)
 	var body_hbox: HBoxContainer = HBoxContainer.new()
 	body_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body_hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_hbox.add_theme_constant_override("separation", 36)
 	root_vbox.add_child(body_hbox)
 
-	# Lajur kiri: Tajuk besar & butang navigasi
 	var left_col: VBoxContainer = VBoxContainer.new()
 	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -112,53 +132,51 @@ func _build_ui() -> void:
 	left_col.add_theme_constant_override("separation", 10)
 	body_hbox.add_child(left_col)
 
-	var sub_lbl: Label = Label.new()
-	sub_lbl.text = GameConfig.APP_SUBTITLE
-	sub_lbl.add_theme_font_size_override("font_size", 17)
-	sub_lbl.add_theme_color_override("font_color", COL_ACCENT_GOLD)
-	left_col.add_child(sub_lbl)
+	_sub_lbl = Label.new()
+	_sub_lbl.add_theme_font_size_override("font_size", 17)
+	_sub_lbl.add_theme_color_override("font_color", COL_ACCENT_GOLD)
+	left_col.add_child(_sub_lbl)
 
-	var title_lbl: Label = Label.new()
-	title_lbl.text = GameConfig.APP_NAME
-	title_lbl.add_theme_font_size_override("font_size", 50)
-	title_lbl.add_theme_color_override("font_color", COL_TEXT_MAIN)
-	left_col.add_child(title_lbl)
+	_title_lbl = Label.new()
+	_title_lbl.text = GameConfig.APP_NAME
+	_title_lbl.add_theme_font_size_override("font_size", 50)
+	_title_lbl.add_theme_color_override("font_color", COL_TEXT_MAIN)
+	left_col.add_child(_title_lbl)
 
 	var spacer: Control = Control.new()
 	spacer.custom_minimum_size = Vector2(0, 8)
 	left_col.add_child(spacer)
 
-	var btn_play: Button = _create_tactical_button("MULAKAN MISI", true)
-	btn_play.pressed.connect(_on_play_pressed)
-	left_col.add_child(btn_play)
+	_btn_play = _create_tactical_button("", true)
+	_btn_play.pressed.connect(_on_play_pressed)
+	left_col.add_child(_btn_play)
 
-	var btn_armory: Button = _create_tactical_button("ARMORY & UPGRADE", false)
-	btn_armory.pressed.connect(_on_armory_pressed)
-	left_col.add_child(btn_armory)
+	_btn_armory = _create_tactical_button("", false)
+	_btn_armory.pressed.connect(_on_armory_pressed)
+	left_col.add_child(_btn_armory)
 
-	var btn_last_stand: Button = _create_tactical_button("MOD LAST STAND", false)
-	btn_last_stand.pressed.connect(_on_last_stand_pressed)
-	left_col.add_child(btn_last_stand)
+	_btn_last_stand = _create_tactical_button("", false)
+	_btn_last_stand.pressed.connect(_on_last_stand_pressed)
+	left_col.add_child(_btn_last_stand)
 
 	var row_util: HBoxContainer = HBoxContainer.new()
 	row_util.add_theme_constant_override("separation", 10)
 	left_col.add_child(row_util)
 
-	var btn_settings: Button = _create_tactical_button("TETAPAN", false)
-	btn_settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_settings.pressed.connect(_on_settings_pressed)
-	row_util.add_child(btn_settings)
+	_btn_settings = _create_tactical_button("", false)
+	_btn_settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_settings.pressed.connect(_on_settings_pressed)
+	row_util.add_child(_btn_settings)
 
-	var btn_update: Button = _create_tactical_button("SEMAK KEMAS KINI", false)
-	btn_update.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_update.pressed.connect(_on_update_pressed)
-	row_util.add_child(btn_update)
+	_btn_update = _create_tactical_button("", false)
+	_btn_update.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_update.pressed.connect(_on_update_pressed)
+	row_util.add_child(_btn_update)
 
-	var btn_quit: Button = _create_tactical_button("KELUAR", false, true)
-	btn_quit.pressed.connect(_on_quit_pressed)
-	left_col.add_child(btn_quit)
+	_btn_quit = _create_tactical_button("", false, true)
+	_btn_quit.pressed.connect(_on_quit_pressed)
+	left_col.add_child(_btn_quit)
 
-	# Lajur kanan: Kad status binaan & diagnostik peranti
 	var right_wrap: CenterContainer = CenterContainer.new()
 	right_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -181,45 +199,27 @@ func _build_ui() -> void:
 	card_vbox.add_theme_constant_override("separation", 10)
 	card_margin.add_child(card_vbox)
 
-	var card_title: Label = Label.new()
-	card_title.text = "RINGKASAN BINAAN"
-	card_title.add_theme_font_size_override("font_size", 18)
-	card_title.add_theme_color_override("font_color", COL_ACCENT_GOLD)
-	card_vbox.add_child(card_title)
+	_card_title_lbl = Label.new()
+	_card_title_lbl.add_theme_font_size_override("font_size", 18)
+	_card_title_lbl.add_theme_color_override("font_color", COL_ACCENT_GOLD)
+	card_vbox.add_child(_card_title_lbl)
 
-	var card_info: Label = Label.new()
-	card_info.text = (
-		"• Kempen: %d Zon × %d Misi (%d misi unik)\n" % [
-			GameConfig.TOTAL_ZONES,
-			GameConfig.MISSIONS_PER_ZONE,
-			GameConfig.TOTAL_HANDCRAFTED_MISSIONS
-		]
-		+ "• Pecahan: %d Cerita + %d Kontrak / Zon\n" % [
-			GameConfig.STORY_MISSIONS_PER_ZONE,
-			GameConfig.CONTRACT_MISSIONS_PER_ZONE
-		]
-		+ "• Grafik: Low-Poly Taktikal Berdetil\n"
-		+ "• Enjin: Godot 4.6 (%s)\n" % GameConfig.get_renderer_name()
-		+ "• Auto-Update: Dijadual di Fasa 2\n"
-		+ "• Status: Ujian Boot APK Pertama"
-	)
-	card_info.add_theme_font_size_override("font_size", 15)
-	card_info.add_theme_color_override("font_color", COL_TEXT_MAIN)
-	card_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	card_vbox.add_child(card_info)
+	_card_info_lbl = Label.new()
+	_card_info_lbl.add_theme_font_size_override("font_size", 15)
+	_card_info_lbl.add_theme_color_override("font_color", COL_TEXT_MAIN)
+	_card_info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	card_vbox.add_child(_card_info_lbl)
 
-	var btn_diag: Button = _create_tactical_button("INFO PERANTI & DIAGNOSTIK", false)
-	btn_diag.custom_minimum_size = Vector2(0, 44)
-	btn_diag.add_theme_font_size_override("font_size", 15)
-	btn_diag.pressed.connect(_on_diag_pressed)
-	card_vbox.add_child(btn_diag)
+	_btn_diag = _create_tactical_button("", false)
+	_btn_diag.custom_minimum_size = Vector2(0, 44)
+	_btn_diag.add_theme_font_size_override("font_size", 15)
+	_btn_diag.pressed.connect(_on_diag_pressed)
+	card_vbox.add_child(_btn_diag)
 
-	# Baris bawah
-	var foot_lbl: Label = Label.new()
-	foot_lbl.text = "Fasa 1A aktif • Kod permainan FPS belum dimuatkan lagi — binaan pengesahan CI/CD & skrin asas."
-	foot_lbl.add_theme_font_size_override("font_size", 13)
-	foot_lbl.add_theme_color_override("font_color", COL_TEXT_DIM)
-	root_vbox.add_child(foot_lbl)
+	_foot_lbl = Label.new()
+	_foot_lbl.add_theme_font_size_override("font_size", 13)
+	_foot_lbl.add_theme_color_override("font_color", COL_TEXT_DIM)
+	root_vbox.add_child(_foot_lbl)
 
 func _build_modal() -> void:
 	_modal_backdrop = ColorRect.new()
@@ -233,7 +233,7 @@ func _build_modal() -> void:
 	_modal_backdrop.add_child(center)
 
 	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(560, 260)
+	panel.custom_minimum_size = Vector2(580, 290)
 	panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.12, 0.11, 0.98), COL_ACCENT_GOLD))
 	center.add_child(panel)
 
@@ -249,19 +249,20 @@ func _build_modal() -> void:
 	pm.add_child(pv)
 
 	_modal_title_lbl = Label.new()
-	_modal_title_lbl.add_theme_font_size_override("font_size", 24)
+	_modal_title_lbl.add_theme_font_size_override("font_size", 22)
 	_modal_title_lbl.add_theme_color_override("font_color", COL_ACCENT_GOLD)
+	_modal_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pv.add_child(_modal_title_lbl)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(500, 130)
+	scroll.custom_minimum_size = Vector2(520, 155)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pv.add_child(scroll)
 
 	_modal_body_lbl = Label.new()
 	_modal_body_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_modal_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_modal_body_lbl.add_theme_font_size_override("font_size", 16)
+	_modal_body_lbl.add_theme_font_size_override("font_size", 15)
 	_modal_body_lbl.add_theme_color_override("font_color", COL_TEXT_MAIN)
 	scroll.add_child(_modal_body_lbl)
 
@@ -270,10 +271,44 @@ func _build_modal() -> void:
 	btn_row.add_theme_constant_override("separation", 12)
 	pv.add_child(btn_row)
 
-	_modal_action_btn = _create_tactical_button("TUTUP", true)
+	_modal_cancel_btn = _create_tactical_button("", false)
+	_modal_cancel_btn.custom_minimum_size = Vector2(140, 48)
+	_modal_cancel_btn.visible = false
+	_modal_cancel_btn.pressed.connect(_close_modal)
+	btn_row.add_child(_modal_cancel_btn)
+
+	_modal_action_btn = _create_tactical_button("", true)
 	_modal_action_btn.custom_minimum_size = Vector2(150, 48)
 	_modal_action_btn.pressed.connect(_on_modal_action_pressed)
 	btn_row.add_child(_modal_action_btn)
+
+func _apply_translations() -> void:
+	_badge_lbl.text = "● %s  |  %s" % [GameConfig.PHASE_TAG, GameConfig.REPO_SLUG]
+	_ver_lbl.text = "v%s" % GameConfig.get_app_version()
+	_sub_lbl.text = Localization.t("app_subtitle")
+	_btn_play.text = Localization.t("menu_play")
+	_btn_armory.text = Localization.t("menu_armory")
+	_btn_last_stand.text = Localization.t("menu_last_stand")
+	_btn_settings.text = Localization.t("menu_settings")
+	_btn_update.text = Localization.t("menu_check_update")
+	_btn_quit.text = Localization.t("menu_quit")
+	_card_title_lbl.text = Localization.t("menu_card_title")
+	_btn_diag.text = Localization.t("menu_diag")
+	_foot_lbl.text = Localization.t("menu_footer")
+
+	var mc: Dictionary = MissionDatabase.get_mission_counts()
+	_card_info_lbl.text = Localization.t("menu_card_body") % [
+		int(mc.get("zones", GameConfig.TOTAL_ZONES)),
+		GameConfig.MISSIONS_PER_ZONE,
+		int(mc.get("total", GameConfig.TOTAL_HANDCRAFTED_MISSIONS)),
+		GameConfig.STORY_MISSIONS_PER_ZONE,
+		GameConfig.CONTRACT_MISSIONS_PER_ZONE,
+		WeaponDatabase.get_weapon_count(),
+		GameConfig.get_renderer_name()
+	]
+
+func _on_language_changed(_lang_code: String) -> void:
+	_apply_translations()
 
 func _create_tactical_button(label_text: String, is_primary: bool, is_danger: bool = false) -> Button:
 	var btn: Button = Button.new()
@@ -314,16 +349,29 @@ func _make_panel_style(bg_color: Color, border_color: Color) -> StyleBoxFlat:
 	sb.set_corner_radius_all(6)
 	return sb
 
-func _show_modal(title_text: String, body_text: String, action_label: String = "TUTUP", is_quit_mode: bool = false) -> void:
+func _show_modal(title_text: String, body_text: String, action_label: String = "", mode: String = "close", url: String = "", show_cancel: bool = false) -> void:
 	_modal_title_lbl.text = title_text
 	_modal_body_lbl.text = body_text
-	_modal_action_btn.text = action_label
-	_modal_is_quit = is_quit_mode
+	_modal_action_btn.text = Localization.t("btn_close") if action_label.is_empty() else action_label
+	_modal_cancel_btn.text = Localization.t("btn_close")
+	_modal_cancel_btn.visible = show_cancel
+	_modal_mode = mode
+	_modal_url = url
 	_modal_backdrop.visible = true
 
+func _close_modal() -> void:
+	AudioManager.play_ui_click()
+	_modal_backdrop.visible = false
+
 func _on_modal_action_pressed() -> void:
-	if _modal_is_quit:
+	AudioManager.play_ui_click()
+	if _modal_mode == "quit":
 		get_tree().quit()
+	elif _modal_mode == "open_url" and not _modal_url.is_empty():
+		OS.shell_open(_modal_url)
+		_modal_backdrop.visible = false
+	elif _modal_mode == "retry_update":
+		_on_update_pressed()
 	else:
 		_modal_backdrop.visible = false
 
@@ -343,51 +391,104 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 
 func _on_play_pressed() -> void:
-	_show_modal(
-		"KEMPEN — OPERASI DAULAT",
-		"Enjin FPS, AI musuh & peta zon sedang dijadualkan.\n\n"
-		+ "• Fasa 3A–3B: Kawalan FPS, sentuhan & senjata low-poly berdetil\n"
-		+ "• Fasa 4A–4B: MapBuilder modular, 5 jenis AI & CampaignManager\n"
-		+ "• Fasa 6A: Zon 1 (Pesisir & Jeti — 7 misi handcrafted pertama)"
-	)
+	AudioManager.play_ui_click()
+	var mc: Dictionary = MissionDatabase.get_mission_counts()
+	var body_txt: String = Localization.t("modal_play_body") % [
+		int(mc.get("zones", GameConfig.TOTAL_ZONES)),
+		GameConfig.MISSIONS_PER_ZONE,
+		int(mc.get("story", 0)),
+		int(mc.get("contract", 0))
+	]
+	_show_modal(Localization.t("modal_play_title"), body_txt)
 
 func _on_armory_pressed() -> void:
-	_show_modal(
-		"ARMORY & UPGRADE SENJATA",
-		"Paparan 3D senjata berpusing, buka kunci senjata baharu (SMG, Shotgun, DMR/Sniper, Battle Rifle) "
-		+ "dan naik taraf aksesori dijadualkan pada Fasa 5."
-	)
+	AudioManager.play_ui_click()
+	var body_txt: String = Localization.t("modal_armory_body") % WeaponDatabase.get_weapon_count()
+	_show_modal(Localization.t("modal_armory_title"), body_txt)
 
 func _on_last_stand_pressed() -> void:
-	_show_modal(
-		"MOD LAST STAND",
-		"Mod bertahan gelombang musuh berasingan untuk menguji senjata tahap maksimum "
-		+ "dijadualkan pada Fasa 8B selepas Zon 10 & bos akhir Komander Daris."
-	)
+	AudioManager.play_ui_click()
+	_show_modal(Localization.t("modal_last_stand_title"), Localization.t("modal_last_stand_body"))
 
 func _on_settings_pressed() -> void:
-	_show_modal(
-		"TETAPAN PENUH",
-		"Semua pilihan kawalan (sensitiviti, invert Y, saiz/ketelusan butang sentuh, auto-aim, auto-fire, gyro), "
-		+ "grafik (kualiti, had FPS, FOV, render scale), audio, haptics & pilihan bahasa (BM/EN) akan dibina pada Fasa 1B."
-	)
+	AudioManager.play_ui_click()
+	get_tree().change_scene_to_file("res://scenes/settings_menu.tscn")
 
 func _on_update_pressed() -> void:
-	_show_modal(
-		"SEMAK KEMAS KINI (STATUS FASA 1A)",
-		"Butang semak kemas kini manual telah disediakan dalam Menu Utama.\n\n"
-		+ "• Fasa 1A: Skema version.json & workflow CI/CD sudah aktif.\n"
-		+ "• Fasa 1B: Pembacaan version.json dalam app & dialog notis kemas kini.\n"
-		+ "• Fasa 2 : Plugin Android native (DownloadManager skrin off, FileProvider & auto-install anti-freeze)."
-	)
+	AudioManager.play_ui_click()
+	if UpdateChecker.is_checking():
+		return
+	UpdateChecker.check_for_updates()
+
+func _on_update_check_started() -> void:
+	_show_modal(Localization.t("upd_checking_title"), Localization.t("upd_checking_body"))
+
+func _on_update_check_finished(res: Dictionary) -> void:
+	var status: String = str(res.get("status", "error"))
+	var dl_url: String = str(res.get("download_url", ""))
+	if status == "up_to_date":
+		var body_ok: String = Localization.t("upd_up_to_date_body") % [
+			str(res.get("local_ver", GameConfig.get_app_version())),
+			int(res.get("local_code", 0)),
+			str(res.get("notes", "-"))
+		]
+		_show_modal(Localization.t("upd_up_to_date_title"), body_ok)
+	elif status == "apk_available":
+		var rem_v: String = str(res.get("remote_ver", "1.0.0"))
+		var title_apk: String = Localization.t("upd_available_apk_title") % rem_v
+		var body_apk: String = Localization.t("upd_available_apk_body") % [
+			str(res.get("local_ver", "1.0.0")),
+			int(res.get("local_code", 0)),
+			rem_v,
+			int(res.get("remote_code", 0)),
+			str(res.get("size_text", "-")),
+			str(res.get("updated_at", "-")),
+			str(res.get("notes", "-"))
+		]
+		_show_modal(title_apk, body_apk, Localization.t("btn_open_link"), "open_url", dl_url, true)
+	elif status == "pck_available":
+		var rem_pv: String = str(res.get("remote_ver", "1.0.0"))
+		var title_pck: String = Localization.t("upd_available_pck_title") % rem_pv
+		var body_pck: String = Localization.t("upd_available_pck_body") % [
+			str(res.get("local_ver", "1.0.0")),
+			int(res.get("remote_code", 0)),
+			str(res.get("size_text", "-")),
+			str(res.get("updated_at", "-")),
+			str(res.get("notes", "-"))
+		]
+		_show_modal(title_pck, body_pck, Localization.t("btn_open_link"), "open_url", dl_url, true)
+	elif status == "windows_available":
+		var rem_wv: String = str(res.get("remote_ver", "0.1.0"))
+		var title_w: String = Localization.t("upd_available_win_title") % rem_wv
+		var body_w: String = Localization.t("upd_available_win_body") % [
+			rem_wv,
+			int(res.get("remote_code", 0)),
+			str(res.get("size_text", "-")),
+			str(res.get("updated_at", "-")),
+			str(res.get("notes", "-"))
+		]
+		_show_modal(title_w, body_w, Localization.t("btn_open_link"), "open_url", dl_url, true)
+	elif status == "no_release":
+		var body_nr: String = Localization.t("upd_no_release_body") % [
+			str(res.get("remote_ver", "1.0.0")),
+			int(res.get("remote_code", 0))
+		]
+		_show_modal(Localization.t("upd_no_release_title"), body_nr)
+	else:
+		var body_err: String = Localization.t("upd_error_body") % str(res.get("error_message", "Unknown error"))
+		_show_modal(Localization.t("upd_error_title"), body_err, Localization.t("btn_retry"), "retry_update", "", true)
 
 func _on_diag_pressed() -> void:
-	_show_modal("INFO PERANTI & DIAGNOSTIK", GameConfig.get_runtime_summary())
+	AudioManager.play_ui_click()
+	_show_modal(Localization.t("modal_diag_title"), GameConfig.get_runtime_summary())
 
 func _on_quit_pressed() -> void:
+	AudioManager.play_ui_click()
 	_show_modal(
-		"KELUAR DARI PERMAINAN?",
-		"Tekan KELUAR untuk menutup Operasi Daulat.",
-		"KELUAR",
+		Localization.t("modal_quit_title"),
+		Localization.t("modal_quit_body"),
+		Localization.t("btn_quit"),
+		"quit",
+		"",
 		true
 	)

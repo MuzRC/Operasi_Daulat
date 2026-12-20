@@ -20,6 +20,12 @@ config/icon="res://icon.svg"
 [autoload]
 
 GameConfig="*res://scripts/autoload/GameConfig.gd"
+Localization="*res://scripts/autoload/Localization.gd"
+SaveManager="*res://scripts/autoload/SaveManager.gd"
+AudioManager="*res://scripts/autoload/AudioManager.gd"
+WeaponDatabase="*res://scripts/autoload/WeaponDatabase.gd"
+MissionDatabase="*res://scripts/autoload/MissionDatabase.gd"
+UpdateChecker="*res://scripts/autoload/UpdateChecker.gd"
 
 [display]
 
