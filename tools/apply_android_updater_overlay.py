@@ -99,10 +99,21 @@ def main():
             '            android:name="org.godotengine.plugin.v2.OperasiDaulatUpdater"\n'
             '            android:value="com.muzrc.operasidaulat.OperasiDaulatUpdaterPlugin" />'
         )
-    if '.odupdater.fileprovider' not in manifest_text:
+    # Jika manifest tempatan lama masih guna androidx.core.content.FileProvider untuk odupdater, tukar ke subkelas unik
+    if '.odupdater.fileprovider' in manifest_text and 'com.muzrc.operasidaulat.OdUpdaterFileProvider' not in manifest_text:
+        manifest_text, replaced_n = re.subn(
+            r'(<provider\b[^>]*?)android:name="androidx\.core\.content\.FileProvider"([^>]*?android:authorities="\$\{applicationId\}\.odupdater\.fileprovider")',
+            r'\1android:name="com.muzrc.operasidaulat.OdUpdaterFileProvider"\2',
+            manifest_text,
+            flags=re.S,
+        )
+        if replaced_n > 0:
+            print(f"[Overlay] Ditukar {replaced_n} blok FileProvider lama ke OdUpdaterFileProvider.")
+
+    if 'com.muzrc.operasidaulat.OdUpdaterFileProvider' not in manifest_text:
         app_inject_parts.append(
             '        <provider\n'
-            '            android:name="androidx.core.content.FileProvider"\n'
+            '            android:name="com.muzrc.operasidaulat.OdUpdaterFileProvider"\n'
             '            android:authorities="${applicationId}.odupdater.fileprovider"\n'
             '            android:exported="false"\n'
             '            android:grantUriPermissions="true">\n'

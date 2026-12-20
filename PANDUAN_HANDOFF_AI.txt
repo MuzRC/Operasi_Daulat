@@ -63,6 +63,7 @@ Operasi_Daulat/
 ├── android_updater_overlay/
 │   ├── java/com/muzrc/operasidaulat/
 │   │   ├── DownloadCompleteReceiver.java                      [Fasa 2]
+│   │   ├── OdUpdaterFileProvider.java                         [Hotfix CI — Baharu: elak clash FileProvider Godot]
 │   │   └── OperasiDaulatUpdaterPlugin.java                    [Fasa 2]
 │   └── res/xml/
 │       └── od_file_paths.xml                                  [Fasa 2]
@@ -124,7 +125,7 @@ Operasi_Daulat/
 │       ├── WeatherController.gd                               [Fasa 4A]
 │       └── WorldSandbox.gd                                    [Fasa 4A]
 ├── tools/
-│   └── apply_android_updater_overlay.py                       [Fasa 2]
+│   └── apply_android_updater_overlay.py                       [Hotfix CI — Guna OdUpdaterFileProvider]
 ├── .gitignore                                                 [Fasa 2]
 ├── export_presets.cfg                                         [Fasa 2]
 ├── icon.svg                                                   [Fasa 1A]
@@ -163,8 +164,13 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP — SEMUA SELESAI!)
   * scripts/fps/TouchHUD.gd: Buang baris tersalah indent `_throw_finger_idx = -1` pada baris 428 di dalam blok `if idx == _sprint_finger_idx:` (punca Parse Error: Expected statement, found "Indent" instead pada L429) dan pindahkan reset `_throw_finger_idx = -1` ke dalam `_on_pause_pressed()`.
   * Audit indentasi & blok dijalankan ke atas kesemua 39 fail `.gd` (tiada ralat indentasi lain ditemui).
 
+- Hotfix CI Step 7 Manifest Merger (Operasi_Daulat_Fix_FileProvider.zip — Selesai Dijana):
+  * Step 5b (semua skrip GDScript & babak .tscn) disahkan LULUS selepas Fix_TouchHUD!
+  * Punca ralat :processStandardReleaseMainManifest: godot-lib.template_release.aar sudah mengisytiharkan androidx.core.content.FileProvider (${applicationId}.fileprovider + @xml/godot_provider_paths), jadi provider updater tidak boleh berkongsi android:name yang sama.
+  * Penyelesaian bersih tanpa sentuh FileProvider bawaan Godot: tambah subkelas OdUpdaterFileProvider.java (extends FileProvider) & kemas kini tools/apply_android_updater_overlay.py supaya guna com.muzrc.operasidaulat.OdUpdaterFileProvider (authorities kekal ${applicationId}.odupdater.fileprovider, resource kekal @xml/od_file_paths).
+
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak Operasi_Daulat_Fix_TouchHUD.zip, push ke GitHub (MuzRC/Operasi_Daulat) & jalankan semula workflow full_apk di GitHub Actions untuk sahkan Step 5b & export APK.
+- Menunggu pengguna ekstrak Operasi_Daulat_Fix_FileProvider.zip, push ke GitHub (MuzRC/Operasi_Daulat) & jalankan semula workflow full_apk di GitHub Actions untuk sahkan Manifest Merger, kompilasi Java & export APK.
 
 [DALAM PERANCANGAN]
 - Ujian lapangan pasca-V1.0 pada peranti Android (balancing damage/HP bos, prestasi FPS pada cuaca ribut, pengujian updater DownloadManager & auto-install) serta sebarang kemas kini/tampalan kecil .pck jika ada maklum balas pemain.
@@ -172,11 +178,11 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP — SEMUA SELESAI!)
 ================================================================
 PANDUAN TERMUX FINAL (PULL + REBASE + UNZIP 8B + COMMIT & PUSH SEKALI!)
 ================================================================
-# Ekstrak & push hotfix TouchHUD.gd (tanpa git clone):
-cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fix_TouchHUD.zip -d ~/Operasi_Daulat && git status && git add -A && (git diff --cached --quiet || git commit -m "fix(hud): betulkan ralat indent TouchHUD baris 428 & reset throw masa pause") && git pull --rebase --autostash origin main && git push origin main
+# Ekstrak & push hotfix OdUpdaterFileProvider (tanpa git clone):
+cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fix_FileProvider.zip -d ~/Operasi_Daulat && git status && git add -A && (git diff --cached --quiet || git commit -m "fix(android): subkelas OdUpdaterFileProvider elak clash manifest Godot") && git pull --rebase --autostash origin main && git push origin main
 
 # (Jika AI perlukan fail untuk disemak selepas ujian Actions, salin ke folder Download):
 # cp ~/Operasi_Daulat/<laluan_fail> ~/storage/downloads/
 ================================================================
-KEMASKINI TERAKHIR: 2026-12-20 (Hotfix CI: TouchHUD.gd indent L428)
+KEMASKINI TERAKHIR: 2026-12-20 (Hotfix CI: OdUpdaterFileProvider manifest merger)
 ================================================================
