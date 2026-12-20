@@ -1,8 +1,8 @@
 extends Control
 
-# Menu Utama — Operasi Daulat (Fasa 1B)
-# Menyokong dwi-bahasa BM/EN, pautan terus ke skrin Tetapan Penuh,
-# serta semakan kemas kini version.json atas talian melalui UpdateChecker.
+# Menu Utama — Operasi Daulat (Fasa 2)
+# Integrasi penuh UpdateChecker / Plugin Native Android (DownloadManager skrin off,
+# progress bar langsung, suis auto-install, pengurusan izin pasang APK & patch .pck).
 
 const COL_BG_TOP: Color = Color(0.06, 0.09, 0.08, 1.0)
 const COL_BG_PANEL: Color = Color(0.09, 0.13, 0.12, 0.90)
@@ -31,10 +31,15 @@ var _foot_lbl: Label
 var _modal_backdrop: ColorRect
 var _modal_title_lbl: Label
 var _modal_body_lbl: Label
+var _modal_progress_box: VBoxContainer
+var _modal_progress_bar: ProgressBar
+var _modal_progress_lbl: Label
+var _modal_auto_btn: Button
 var _modal_cancel_btn: Button
 var _modal_action_btn: Button
 var _modal_mode: String = "close"
 var _modal_url: String = ""
+var _pending_update_info: Dictionary = {}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -42,6 +47,8 @@ func _ready() -> void:
 	Localization.language_changed.connect(_on_language_changed)
 	UpdateChecker.check_started.connect(_on_update_check_started)
 	UpdateChecker.check_finished.connect(_on_update_check_finished)
+	UpdateChecker.download_progress.connect(_on_download_progress)
+	UpdateChecker.download_state_changed.connect(_on_download_state_changed)
 	_build_ui()
 	_build_modal()
 	_apply_translations()
@@ -54,6 +61,10 @@ func _exit_tree() -> void:
 		UpdateChecker.check_started.disconnect(_on_update_check_started)
 	if UpdateChecker.check_finished.is_connected(_on_update_check_finished):
 		UpdateChecker.check_finished.disconnect(_on_update_check_finished)
+	if UpdateChecker.download_progress.is_connected(_on_download_progress):
+		UpdateChecker.download_progress.disconnect(_on_download_progress)
+	if UpdateChecker.download_state_changed.is_connected(_on_download_state_changed):
+		UpdateChecker.download_state_changed.disconnect(_on_download_state_changed)
 
 func _draw() -> void:
 	var w: float = size.x
@@ -219,6 +230,7 @@ func _build_ui() -> void:
 	_foot_lbl = Label.new()
 	_foot_lbl.add_theme_font_size_override("font_size", 13)
 	_foot_lbl.add_theme_color_override("font_color", COL_TEXT_DIM)
+	_foot_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root_vbox.add_child(_foot_lbl)
 
 func _build_modal() -> void:
@@ -233,7 +245,7 @@ func _build_modal() -> void:
 	_modal_backdrop.add_child(center)
 
 	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(580, 290)
+	panel.custom_minimum_size = Vector2(610, 320)
 	panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.12, 0.11, 0.98), COL_ACCENT_GOLD))
 	center.add_child(panel)
 
@@ -245,7 +257,7 @@ func _build_modal() -> void:
 	panel.add_child(pm)
 
 	var pv: VBoxContainer = VBoxContainer.new()
-	pv.add_theme_constant_override("separation", 14)
+	pv.add_theme_constant_override("separation", 12)
 	pm.add_child(pv)
 
 	_modal_title_lbl = Label.new()
@@ -255,7 +267,7 @@ func _build_modal() -> void:
 	pv.add_child(_modal_title_lbl)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(520, 155)
+	scroll.custom_minimum_size = Vector2(540, 150)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pv.add_child(scroll)
 
@@ -266,25 +278,55 @@ func _build_modal() -> void:
 	_modal_body_lbl.add_theme_color_override("font_color", COL_TEXT_MAIN)
 	scroll.add_child(_modal_body_lbl)
 
+	_modal_progress_box = VBoxContainer.new()
+	_modal_progress_box.add_theme_constant_override("separation", 6)
+	_modal_progress_box.visible = false
+	pv.add_child(_modal_progress_box)
+
+	_modal_progress_bar = ProgressBar.new()
+	_modal_progress_bar.min_value = 0.0
+	_modal_progress_bar.max_value = 100.0
+	_modal_progress_bar.value = 0.0
+	_modal_progress_bar.custom_minimum_size = Vector2(0, 22)
+	_modal_progress_box.add_child(_modal_progress_bar)
+
+	_modal_progress_lbl = Label.new()
+	_modal_progress_lbl.add_theme_font_size_override("font_size", 13)
+	_modal_progress_lbl.add_theme_color_override("font_color", COL_ACCENT_TEAL)
+	_modal_progress_box.add_child(_modal_progress_lbl)
+
 	var btn_row: HBoxContainer = HBoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_END
-	btn_row.add_theme_constant_override("separation", 12)
+	btn_row.add_theme_constant_override("separation", 10)
 	pv.add_child(btn_row)
 
+	_modal_auto_btn = _create_tactical_button("", false)
+	_modal_auto_btn.custom_minimum_size = Vector2(185, 46)
+	_modal_auto_btn.add_theme_font_size_override("font_size", 14)
+	_modal_auto_btn.visible = false
+	_modal_auto_btn.pressed.connect(_on_toggle_auto_install)
+	btn_row.add_child(_modal_auto_btn)
+
 	_modal_cancel_btn = _create_tactical_button("", false)
-	_modal_cancel_btn.custom_minimum_size = Vector2(140, 48)
+	_modal_cancel_btn.custom_minimum_size = Vector2(130, 46)
+	_modal_cancel_btn.add_theme_font_size_override("font_size", 15)
 	_modal_cancel_btn.visible = false
-	_modal_cancel_btn.pressed.connect(_close_modal)
+	_modal_cancel_btn.pressed.connect(_on_modal_cancel_pressed)
 	btn_row.add_child(_modal_cancel_btn)
 
 	_modal_action_btn = _create_tactical_button("", true)
-	_modal_action_btn.custom_minimum_size = Vector2(150, 48)
+	_modal_action_btn.custom_minimum_size = Vector2(190, 46)
+	_modal_action_btn.add_theme_font_size_override("font_size", 15)
 	_modal_action_btn.pressed.connect(_on_modal_action_pressed)
 	btn_row.add_child(_modal_action_btn)
 
 func _apply_translations() -> void:
 	_badge_lbl.text = "● %s  |  %s" % [GameConfig.PHASE_TAG, GameConfig.REPO_SLUG]
-	_ver_lbl.text = "v%s" % GameConfig.get_app_version()
+	var patch_num: int = GameConfig.get_mounted_patch_version()
+	if patch_num > 0:
+		_ver_lbl.text = "v%s (P%d)" % [GameConfig.get_app_version(), patch_num]
+	else:
+		_ver_lbl.text = "v%s" % GameConfig.get_app_version()
 	_sub_lbl.text = Localization.t("app_subtitle")
 	_btn_play.text = Localization.t("menu_play")
 	_btn_armory.text = Localization.t("menu_armory")
@@ -306,6 +348,13 @@ func _apply_translations() -> void:
 		WeaponDatabase.get_weapon_count(),
 		GameConfig.get_renderer_name()
 	]
+	_refresh_auto_install_btn()
+
+func _refresh_auto_install_btn() -> void:
+	if _modal_auto_btn == null:
+		return
+	var enabled: bool = UpdateChecker.get_auto_install_enabled()
+	_modal_auto_btn.text = Localization.t("upd_auto_install_on") if enabled else Localization.t("upd_auto_install_off")
 
 func _on_language_changed(_lang_code: String) -> void:
 	_apply_translations()
@@ -349,29 +398,57 @@ func _make_panel_style(bg_color: Color, border_color: Color) -> StyleBoxFlat:
 	sb.set_corner_radius_all(6)
 	return sb
 
-func _show_modal(title_text: String, body_text: String, action_label: String = "", mode: String = "close", url: String = "", show_cancel: bool = false) -> void:
+func _show_modal(
+	title_text: String,
+	body_text: String,
+	action_label: String = "",
+	mode: String = "close",
+	url: String = "",
+	show_cancel: bool = false,
+	show_progress: bool = false,
+	show_auto_toggle: bool = false
+) -> void:
 	_modal_title_lbl.text = title_text
 	_modal_body_lbl.text = body_text
 	_modal_action_btn.text = Localization.t("btn_close") if action_label.is_empty() else action_label
-	_modal_cancel_btn.text = Localization.t("btn_close")
+	_modal_cancel_btn.text = Localization.t("btn_cancel") if show_progress else Localization.t("btn_close")
 	_modal_cancel_btn.visible = show_cancel
+	_modal_progress_box.visible = show_progress
+	_modal_auto_btn.visible = show_auto_toggle
+	_refresh_auto_install_btn()
 	_modal_mode = mode
 	_modal_url = url
 	_modal_backdrop.visible = true
 
-func _close_modal() -> void:
+func _on_toggle_auto_install() -> void:
 	AudioManager.play_ui_click()
-	_modal_backdrop.visible = false
+	UpdateChecker.set_auto_install_enabled(not UpdateChecker.get_auto_install_enabled())
+	_refresh_auto_install_btn()
+
+func _on_modal_cancel_pressed() -> void:
+	AudioManager.play_ui_click()
+	if _modal_mode == "downloading":
+		UpdateChecker.cancel_download()
+	else:
+		_modal_backdrop.visible = false
 
 func _on_modal_action_pressed() -> void:
 	AudioManager.play_ui_click()
-	if _modal_mode == "quit":
+	if _modal_mode == "quit" or _modal_mode == "restart_patch":
 		get_tree().quit()
 	elif _modal_mode == "open_url" and not _modal_url.is_empty():
 		OS.shell_open(_modal_url)
 		_modal_backdrop.visible = false
+	elif _modal_mode == "start_download":
+		UpdateChecker.start_update_download(_pending_update_info)
+	elif _modal_mode == "grant_perm":
+		UpdateChecker.open_install_permission_settings()
+	elif _modal_mode == "install_now":
+		UpdateChecker.trigger_install_pending()
 	elif _modal_mode == "retry_update":
 		_on_update_pressed()
+	elif _modal_mode == "downloading":
+		_modal_backdrop.visible = false
 	else:
 		_modal_backdrop.visible = false
 
@@ -416,23 +493,45 @@ func _on_settings_pressed() -> void:
 
 func _on_update_pressed() -> void:
 	AudioManager.play_ui_click()
+	if UpdateChecker.is_downloading():
+		_show_downloading_modal("apk")
+		return
 	if UpdateChecker.is_checking():
 		return
 	UpdateChecker.check_for_updates()
+
+func _show_downloading_modal(kind: String) -> void:
+	var hint_txt: String = Localization.t("upd_downloading_pck_hint") if kind == "pck" else Localization.t("upd_downloading_apk_hint")
+	_show_modal(
+		Localization.t("upd_downloading_title"),
+		hint_txt,
+		Localization.t("btn_close"),
+		"downloading",
+		"",
+		true,
+		true,
+		true
+	)
 
 func _on_update_check_started() -> void:
 	_show_modal(Localization.t("upd_checking_title"), Localization.t("upd_checking_body"))
 
 func _on_update_check_finished(res: Dictionary) -> void:
+	_pending_update_info = res
 	var status: String = str(res.get("status", "error"))
 	var dl_url: String = str(res.get("download_url", ""))
+	var mode_badge: String = (
+		Localization.t("upd_native_active_badge")
+		if UpdateChecker.is_native_updater_active()
+		else Localization.t("upd_native_fallback_badge")
+	)
 	if status == "up_to_date":
 		var body_ok: String = Localization.t("upd_up_to_date_body") % [
 			str(res.get("local_ver", GameConfig.get_app_version())),
 			int(res.get("local_code", 0)),
 			str(res.get("notes", "-"))
 		]
-		_show_modal(Localization.t("upd_up_to_date_title"), body_ok)
+		_show_modal(Localization.t("upd_up_to_date_title"), body_ok + "\n\n[" + mode_badge + "]")
 	elif status == "apk_available":
 		var rem_v: String = str(res.get("remote_ver", "1.0.0"))
 		var title_apk: String = Localization.t("upd_available_apk_title") % rem_v
@@ -445,7 +544,10 @@ func _on_update_check_finished(res: Dictionary) -> void:
 			str(res.get("updated_at", "-")),
 			str(res.get("notes", "-"))
 		]
-		_show_modal(title_apk, body_apk, Localization.t("btn_open_link"), "open_url", dl_url, true)
+		if UpdateChecker.is_native_updater_active():
+			_show_modal(title_apk, body_apk + "\n\n[" + mode_badge + "]", Localization.t("upd_btn_download_install"), "start_download", dl_url, true, false, true)
+		else:
+			_show_modal(title_apk, body_apk + "\n\n[" + mode_badge + "]", Localization.t("btn_open_link"), "open_url", dl_url, true, false, false)
 	elif status == "pck_available":
 		var rem_pv: String = str(res.get("remote_ver", "1.0.0"))
 		var title_pck: String = Localization.t("upd_available_pck_title") % rem_pv
@@ -456,7 +558,7 @@ func _on_update_check_finished(res: Dictionary) -> void:
 			str(res.get("updated_at", "-")),
 			str(res.get("notes", "-"))
 		]
-		_show_modal(title_pck, body_pck, Localization.t("btn_open_link"), "open_url", dl_url, true)
+		_show_modal(title_pck, body_pck, Localization.t("upd_btn_download_pck"), "start_download", dl_url, true, false, false)
 	elif status == "windows_available":
 		var rem_wv: String = str(res.get("remote_ver", "0.1.0"))
 		var title_w: String = Localization.t("upd_available_win_title") % rem_wv
@@ -473,10 +575,89 @@ func _on_update_check_finished(res: Dictionary) -> void:
 			str(res.get("remote_ver", "1.0.0")),
 			int(res.get("remote_code", 0))
 		]
-		_show_modal(Localization.t("upd_no_release_title"), body_nr)
+		_show_modal(Localization.t("upd_no_release_title"), body_nr + "\n\n[" + mode_badge + "]")
 	else:
 		var body_err: String = Localization.t("upd_error_body") % str(res.get("error_message", "Unknown error"))
 		_show_modal(Localization.t("upd_error_title"), body_err, Localization.t("btn_retry"), "retry_update", "", true)
+
+func _on_download_progress(info: Dictionary) -> void:
+	var kind: String = str(info.get("kind", "apk"))
+	if not _modal_backdrop.visible or _modal_mode != "downloading":
+		_show_downloading_modal(kind)
+	var pct: int = clampi(int(info.get("percent", 0)), 0, 100)
+	var dl_bytes: int = int(info.get("bytes_downloaded", 0))
+	var tot_bytes: int = int(info.get("bytes_total", 0))
+	var phase: String = str(info.get("phase", "running"))
+	var phase_lbl: String = Localization.t("upd_phase_running")
+	if phase == "queued":
+		phase_lbl = Localization.t("upd_phase_queued")
+	elif phase == "pending":
+		phase_lbl = Localization.t("upd_phase_pending")
+	elif phase.begins_with("paused"):
+		phase_lbl = Localization.t("upd_phase_paused")
+	elif phase == "verifying":
+		phase_lbl = Localization.t("upd_phase_verifying")
+	_modal_progress_bar.value = float(pct)
+	_modal_progress_lbl.text = Localization.t("upd_progress_status") % [
+		phase_lbl,
+		UpdateChecker.format_bytes(dl_bytes),
+		UpdateChecker.format_bytes(tot_bytes),
+		pct
+	]
+
+func _on_download_state_changed(info: Dictionary) -> void:
+	var state: String = str(info.get("state", ""))
+	if state == "downloading":
+		_show_downloading_modal(str(info.get("kind", "apk")))
+	elif state == "install_permission_needed":
+		_show_modal(
+			Localization.t("upd_perm_title"),
+			Localization.t("upd_perm_body"),
+			Localization.t("upd_btn_grant_perm"),
+			"grant_perm",
+			"",
+			true
+		)
+	elif state == "ready_apk":
+		var b_ready: String = Localization.t("upd_ready_apk_body") % str(info.get("size_text", "-"))
+		_show_modal(
+			Localization.t("upd_ready_apk_title"),
+			b_ready,
+			Localization.t("upd_btn_install_now"),
+			"install_now",
+			"",
+			true
+		)
+	elif state == "installer_launched":
+		_show_modal(
+			Localization.t("upd_launched_title"),
+			Localization.t("upd_launched_body"),
+			Localization.t("upd_btn_install_now"),
+			"install_now",
+			"",
+			true
+		)
+	elif state == "pck_installed":
+		var p_ver: int = int(info.get("patch_version", 0))
+		var b_pck: String = Localization.t("upd_pck_installed_body") % [p_ver, str(info.get("size_text", "-"))]
+		_show_modal(
+			Localization.t("upd_pck_installed_title"),
+			b_pck,
+			Localization.t("upd_btn_restart_patch"),
+			"restart_patch",
+			"",
+			true
+		)
+	elif state == "cancelled":
+		_show_modal(Localization.t("upd_cancelled_title"), Localization.t("upd_cancelled_body"))
+	elif state == "error":
+		var err_msg: String = str(info.get("message", "Unknown error"))
+		var dl_u: String = str(info.get("download_url", ""))
+		var b_err: String = Localization.t("upd_error_dl_body") % err_msg
+		if not dl_u.is_empty():
+			_show_modal(Localization.t("upd_error_dl_title"), b_err, Localization.t("btn_open_link"), "open_url", dl_u, true)
+		else:
+			_show_modal(Localization.t("upd_error_dl_title"), b_err, Localization.t("btn_retry"), "retry_update", "", true)
 
 func _on_diag_pressed() -> void:
 	AudioManager.play_ui_click()

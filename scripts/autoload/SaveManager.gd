@@ -20,6 +20,8 @@ func _ready() -> void:
 	_settings = _default_settings()
 	_progress = _default_progress()
 	load_all()
+	if GameConfig.get_mounted_patch_version() > get_installed_patch_version():
+		_progress["installed_patch_version"] = GameConfig.get_mounted_patch_version()
 	_setup_fps_overlay()
 	apply_runtime_settings()
 
@@ -66,7 +68,8 @@ func _default_settings() -> Dictionary:
 		"crosshair_size": 1.0,
 		"crosshair_color": 1,
 		"hit_marker_enabled": true,
-		"damage_numbers": true
+		"damage_numbers": true,
+		"auto_install_update": true
 	}
 
 func _default_progress() -> Dictionary:
@@ -264,3 +267,25 @@ func save_all() -> bool:
 	direct_file.flush()
 	direct_file.close()
 	return true
+
+func save_active_patch_meta(patch_ver: int, user_pck_path: String) -> void:
+	var meta: Dictionary = {
+		"patch_version": patch_ver,
+		"base_apk_code": GameConfig.get_local_version_code(),
+		"path": user_pck_path
+	}
+	var f: FileAccess = FileAccess.open(GameConfig.ACTIVE_PATCH_META_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(meta, "\t"))
+		f.flush()
+		f.close()
+	_progress["installed_patch_version"] = patch_ver
+	save_all()
+	progress_changed.emit()
+
+func clear_active_patch_meta() -> void:
+	if FileAccess.file_exists(GameConfig.ACTIVE_PATCH_META_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(GameConfig.ACTIVE_PATCH_META_PATH))
+	_progress["installed_patch_version"] = 0
+	save_all()
+	progress_changed.emit()

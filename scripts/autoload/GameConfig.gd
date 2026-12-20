@@ -1,14 +1,16 @@
 extends Node
 
-# Autoload asas — Operasi Daulat (Fasa 1B)
-# Menyimpan pemalar projek, struktur kempen 10 Zon x 7 Misi, serta maklumat peranti & versi.
+# Autoload asas — Operasi Daulat (Fasa 2)
+# Menyimpan pemalar projek, struktur kempen 10 Zon x 7 Misi, pemuatan awal .pck patch,
+# serta maklumat peranti & versi.
 
 const APP_NAME: String = "OPERASI DAULAT"
-const PHASE_TAG: String = "FASA 1B"
+const PHASE_TAG: String = "FASA 2"
 const REPO_SLUG: String = "MuzRC/Operasi_Daulat"
 const VERSION_JSON_URL: String = "https://raw.githubusercontent.com/MuzRC/Operasi_Daulat/main/version.json"
+const ACTIVE_PATCH_META_PATH: String = "user://active_patch.json"
 
-# Bahasa yang disokong (dwi-bahasa aktif mulai Fasa 1B)
+# Bahasa yang disokong (dwi-bahasa aktif)
 const DEFAULT_LANGUAGE: String = "ms"
 const SUPPORTED_LANGUAGES: Array[String] = ["ms", "en"]
 
@@ -21,17 +23,78 @@ const TOTAL_HANDCRAFTED_MISSIONS: int = TOTAL_ZONES * MISSIONS_PER_ZONE
 
 # Rekod status pelaksanaan modul utama untuk paparan diagnostik
 const MODULE_STATUS: Dictionary = {
-	"ci_cd": "Aktif (Fasa 1A)",
+	"ci_cd": "Aktif + Gradle Android Overlay (Fasa 2)",
 	"settings_save": "Aktif (Fasa 1B)",
 	"bilingual": "Aktif BM/EN (Fasa 1B)",
-	"version_checker": "Aktif Semakan Atas Talian (Fasa 1B)",
-	"updater_native": "Dirancang (Fasa 2 — DownloadManager + Auto-Install)",
+	"updater_native": "Aktif — DownloadManager skrin off, FileProvider & Auto-Install (Fasa 2)",
+	"pck_loader": "Aktif — Pemuat Patch .pck + Pembersihan Auto (Fasa 2)",
 	"fps_engine": "Dirancang (Fasa 3A & 3B)",
 	"world_ai": "Dirancang (Fasa 4A & 4B)",
 	"armory_audio": "Dirancang (Fasa 5)",
 	"campaign_zones": "Rangka Data Siap (Fasa 1B) / Peta & Misi (Fasa 6A–8B)",
 	"last_stand": "Dirancang (Fasa 8B)"
 }
+
+var _mounted_patch_version: int = 0
+var _mounted_patch_path: String = ""
+
+func _enter_tree() -> void:
+	_mount_pending_pck_patch()
+
+func get_mounted_patch_version() -> int:
+	return _mounted_patch_version
+
+func get_mounted_patch_path() -> String:
+	return _mounted_patch_path
+
+func _mount_pending_pck_patch() -> void:
+	if not FileAccess.file_exists(ACTIVE_PATCH_META_PATH):
+		return
+	var f: FileAccess = FileAccess.open(ACTIVE_PATCH_META_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var raw_text: String = f.get_as_text()
+	f.close()
+	var parsed: Variant = JSON.parse_string(raw_text)
+	if not (parsed is Dictionary):
+		_clear_patch_meta_and_file("")
+		return
+	var meta: Dictionary = parsed as Dictionary
+	var patch_ver: int = int(meta.get("patch_version", 0))
+	var base_apk_code: int = int(meta.get("base_apk_code", 0))
+	var patch_path: String = str(meta.get("path", "")).strip_edges()
+	var local_apk_code: int = get_local_version_code()
+
+	# Keselamatan: jika APK baharu sudah dipasang, buang patch lama supaya skrip baharu tidak tertindih
+	if patch_ver <= local_apk_code or base_apk_code < local_apk_code:
+		_clear_patch_meta_and_file(patch_path)
+		return
+
+	if patch_path.is_empty() or not FileAccess.file_exists(patch_path):
+		_clear_patch_meta_and_file(patch_path)
+		return
+
+	var check_f: FileAccess = FileAccess.open(patch_path, FileAccess.READ)
+	if check_f == null or check_f.get_length() <= 100:
+		if check_f != null:
+			check_f.close()
+		_clear_patch_meta_and_file(patch_path)
+		return
+	check_f.close()
+
+	var ok: bool = ProjectSettings.load_resource_pack(patch_path, true)
+	if ok:
+		_mounted_patch_version = patch_ver
+		_mounted_patch_path = patch_path
+	else:
+		# Elak gelung ralat jika fail .pck rosak
+		_clear_patch_meta_and_file(patch_path)
+
+func _clear_patch_meta_and_file(patch_path: String) -> void:
+	if not patch_path.is_empty() and FileAccess.file_exists(patch_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(patch_path))
+	if FileAccess.file_exists(ACTIVE_PATCH_META_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(ACTIVE_PATCH_META_PATH))
 
 func get_app_version() -> String:
 	var ver_variant: Variant = ProjectSettings.get_setting("application/config/version", "1.0.0")
@@ -51,7 +114,6 @@ func get_local_version_code() -> int:
 			var derived: int = (min_v * 100) + pat
 			if derived > 0:
 				return derived
-	# Sandaran baca res://version.json jika format versi berubah
 	if FileAccess.file_exists("res://version.json"):
 		var f: FileAccess = FileAccess.open("res://version.json", FileAccess.READ)
 		if f != null:
@@ -75,10 +137,12 @@ func get_runtime_summary() -> String:
 	var vp_sz: Vector2 = get_viewport().get_visible_rect().size
 	var weapon_count: int = WeaponDatabase.get_weapon_count()
 	var mission_counts: Dictionary = MissionDatabase.get_mission_counts()
-	var patch_ver: int = SaveManager.get_installed_patch_version()
+	var patch_ver: int = maxi(_mounted_patch_version, SaveManager.get_installed_patch_version())
+	var updater_mode: String = "Native Android (DownloadManager)" if UpdateChecker.is_native_updater_active() else "Mod HTTP / Pelayar (Bukan Android Native)"
 	return (
 		"Versi App       : v%s (Build %d | %s)\n" % [get_app_version(), get_local_version_code(), PHASE_TAG]
-		+ "Patch Tempatan  : %d\n" % patch_ver
+		+ "Patch Dipasang  : %d\n" % patch_ver
+		+ "Enjin KemasKini : %s\n" % updater_mode
 		+ "Repositori      : %s\n" % REPO_SLUG
 		+ "Sistem Operasi  : %s\n" % os_name
 		+ "Model Peranti   : %s\n" % model_name
