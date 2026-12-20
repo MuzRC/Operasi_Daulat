@@ -127,7 +127,7 @@ Operasi_Daulat/
 ├── tools/
 │   └── apply_android_updater_overlay.py                       [Hotfix CI — Guna OdUpdaterFileProvider]
 ├── .gitignore                                                 [Fasa 2]
-├── export_presets.cfg                                         [Fasa 2]
+├── export_presets.cfg                                         [Hotfix CI — compress=true & exclude]
 ├── icon.svg                                                   [Fasa 1A]
 ├── PANDUAN_HANDOFF_AI.txt                                     [Fasa 8B — Dikemaskini]
 ├── project.godot                                              [Fasa 1B]
@@ -169,8 +169,12 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP — SEMUA SELESAI!)
   * Punca ralat :processStandardReleaseMainManifest: godot-lib.template_release.aar sudah mengisytiharkan androidx.core.content.FileProvider (${applicationId}.fileprovider + @xml/godot_provider_paths), jadi provider updater tidak boleh berkongsi android:name yang sama.
   * Penyelesaian bersih tanpa sentuh FileProvider bawaan Godot: tambah subkelas OdUpdaterFileProvider.java (extends FileProvider) & kemas kini tools/apply_android_updater_overlay.py supaya guna com.muzrc.operasidaulat.OdUpdaterFileProvider (authorities kekal ${applicationId}.odupdater.fileprovider, resource kekal @xml/od_file_paths).
 
+- Hotfix CI Split APK & Mampatan (Operasi_Daulat_Fix_Split_APK.zip — Selesai Dijana):
+  * export_presets.cfg: Aktifkan gradle_build/compress_native_libraries=true & exclude_filter overlay/tools pada preset Android.
+  * .github/workflows/build-apk.yml: Bina asing-asing OperasiDaulat-vX.Y.Z-arm64-v8a-signed.apk (utama untuk version.json) & OperasiDaulat-vX.Y.Z-armeabi-v7a-signed.apk, lalu muat naik dua-dua ke GitHub Releases & Artifacts.
+
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak Operasi_Daulat_Fix_FileProvider.zip, push ke GitHub (MuzRC/Operasi_Daulat) & jalankan semula workflow full_apk di GitHub Actions untuk sahkan Manifest Merger, kompilasi Java & export APK.
+- Menunggu pengguna ekstrak Operasi_Daulat_Fix_Split_APK.zip, push ke GitHub (MuzRC/Operasi_Daulat) & jalankan workflow full_apk untuk sahkan saiz APK turun & pemasangan di telefon.
 
 [DALAM PERANCANGAN]
 - Ujian lapangan pasca-V1.0 pada peranti Android (balancing damage/HP bos, prestasi FPS pada cuaca ribut, pengujian updater DownloadManager & auto-install) serta sebarang kemas kini/tampalan kecil .pck jika ada maklum balas pemain.
@@ -178,11 +182,11 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP — SEMUA SELESAI!)
 ================================================================
 PANDUAN TERMUX FINAL (PULL + REBASE + UNZIP 8B + COMMIT & PUSH SEKALI!)
 ================================================================
-# Ekstrak & push hotfix OdUpdaterFileProvider (tanpa git clone):
-cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fix_FileProvider.zip -d ~/Operasi_Daulat && git status && git add -A && (git diff --cached --quiet || git commit -m "fix(android): subkelas OdUpdaterFileProvider elak clash manifest Godot") && git pull --rebase --autostash origin main && git push origin main
+# Ekstrak & push hotfix Split APK (tanpa git clone):
+cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fix_Split_APK.zip -d ~/Operasi_Daulat && git status && git add -A && (git diff --cached --quiet || git commit -m "perf(ci): aktifkan mampatan native & split APK arm64-v8a / armeabi-v7a") && git pull --rebase --autostash origin main && git push origin main
 
 # (Jika AI perlukan fail untuk disemak selepas ujian Actions, salin ke folder Download):
 # cp ~/Operasi_Daulat/<laluan_fail> ~/storage/downloads/
 ================================================================
-KEMASKINI TERAKHIR: 2026-12-20 (Hotfix CI: OdUpdaterFileProvider manifest merger)
+KEMASKINI TERAKHIR: 2026-12-20 (Hotfix CI: Split APK arm64/v7a & compress)
 ================================================================

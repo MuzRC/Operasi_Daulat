@@ -501,7 +501,7 @@ jobs:
             exit 1
           fi
 
-      - name: 7. Export & Sign Release APK (Mod full_apk)
+      - name: 7. Export & Sign Split Release APKs (arm64-v8a & armeabi-v7a)
         if: env.BUILD_MODE == 'full_apk'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -512,38 +512,65 @@ jobs:
           set -euo pipefail
           mkdir -p build
 
-          echo "Memulakan export Gradle Release Android..."
-          godot --headless --path . --export-release "Android" "build/operasi-daulat-unsigned.apk"
-
-          if [ ! -f "build/operasi-daulat-unsigned.apk" ]; then
-            echo "ERROR: Gagal menjana APK daripada Godot."
-            ls -la build/
-            exit 1
-          fi
-
           printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > release.keystore
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           echo "Build-Tools Digunakan: $BUILD_TOOLS"
 
-          "$BUILD_TOOLS/zipalign" -f -v -p 4 "build/operasi-daulat-unsigned.apk" "build/aligned.apk"
+          cp export_presets.cfg /tmp/export_presets.orig.cfg
 
-          FINAL_APK_NAME="OperasiDaulat-v${APP_VERSION}-signed.apk"
-          "$BUILD_TOOLS/apksigner" sign --ks release.keystore \
-            --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass pass:"$STORE_PASSWORD" \
-            --key-pass pass:"$KEY_PASSWORD" \
-            --out "build/$FINAL_APK_NAME" \
-            "build/aligned.apk"
+          sign_abi_apk() {
+            local abi="$1"
+            local out_name="OperasiDaulat-v${APP_VERSION}-${abi}-signed.apk"
+            local unsig="build/operasi-daulat-${abi}-unsigned.apk"
+            local aligned="build/aligned-${abi}.apk"
 
-          "$BUILD_TOOLS/apksigner" verify --verbose "build/$FINAL_APK_NAME"
+            cp /tmp/export_presets.orig.cfg export_presets.cfg
+            if [ "$abi" = "arm64-v8a" ]; then
+              sed -i 's|^architectures/armeabi-v7a=.*|architectures/armeabi-v7a=false|g' export_presets.cfg
+              sed -i 's|^architectures/arm64-v8a=.*|architectures/arm64-v8a=true|g' export_presets.cfg
+            else
+              sed -i 's|^architectures/armeabi-v7a=.*|architectures/armeabi-v7a=true|g' export_presets.cfg
+              sed -i 's|^architectures/arm64-v8a=.*|architectures/arm64-v8a=false|g' export_presets.cfg
+            fi
 
-          APK_SIZE=$(stat -c%s "build/$FINAL_APK_NAME")
-          echo "RELEASE_FILE_PATH=build/$FINAL_APK_NAME" >> "$GITHUB_ENV"
-          echo "RELEASE_FILE_NAME=$FINAL_APK_NAME" >> "$GITHUB_ENV"
-          echo "RELEASE_FILE_SIZE=$APK_SIZE" >> "$GITHUB_ENV"
+            echo "Memulakan export Gradle Release Android (${abi})..."
+            godot --headless --path . --export-release "Android" "$unsig"
+
+            if [ ! -f "$unsig" ]; then
+              echo "ERROR: Gagal menjana APK ${abi} daripada Godot."
+              ls -la build/
+              exit 1
+            fi
+
+            "$BUILD_TOOLS/zipalign" -f -v -p 4 "$unsig" "$aligned"
+            "$BUILD_TOOLS/apksigner" sign --ks release.keystore \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass pass:"$STORE_PASSWORD" \
+              --key-pass pass:"$KEY_PASSWORD" \
+              --out "build/$out_name" \
+              "$aligned"
+            "$BUILD_TOOLS/apksigner" verify --verbose "build/$out_name"
+            rm -f "$aligned" "$unsig"
+          }
+
+          sign_abi_apk "arm64-v8a"
+          sign_abi_apk "armeabi-v7a"
+
+          cp /tmp/export_presets.orig.cfg export_presets.cfg
+          rm -f release.keystore /tmp/export_presets.orig.cfg
+
+          PRIMARY_APK_NAME="OperasiDaulat-v${APP_VERSION}-arm64-v8a-signed.apk"
+          ALT_APK_NAME="OperasiDaulat-v${APP_VERSION}-armeabi-v7a-signed.apk"
+          PRIMARY_SIZE=$(stat -c%s "build/$PRIMARY_APK_NAME")
+          ALT_SIZE=$(stat -c%s "build/$ALT_APK_NAME")
+          echo "Saiz APK arm64-v8a: ${PRIMARY_SIZE} bait | armeabi-v7a: ${ALT_SIZE} bait"
+
+          echo "RELEASE_FILE_PATH=build/$PRIMARY_APK_NAME" >> "$GITHUB_ENV"
+          echo "RELEASE_ALT_FILE_PATH=build/$ALT_APK_NAME" >> "$GITHUB_ENV"
+          echo "RELEASE_FILE_NAME=$PRIMARY_APK_NAME" >> "$GITHUB_ENV"
+          echo "RELEASE_FILE_SIZE=$PRIMARY_SIZE" >> "$GITHUB_ENV"
           echo "RELEASE_TAG=v${APP_VERSION}" >> "$GITHUB_ENV"
           echo "RELEASE_TITLE=Operasi Daulat Release v${APP_VERSION}" >> "$GITHUB_ENV"
-          rm -f release.keystore "build/aligned.apk" "build/operasi-daulat-unsigned.apk"
 
       - name: 7b. Export Kemas Kini Kecil .pck (Mod pck_patch)
         if: env.BUILD_MODE == 'pck_patch'
@@ -597,12 +624,24 @@ jobs:
 
       - name: 8. Cipta GitHub Release (Android)
         if: env.BUILD_MODE != 'windows_exe'
+        run: |
+          set -euo pipefail
+          if [ "$BUILD_MODE" = "full_apk" ]; then
+            printf '\n**APK Split ABI:** `%s` (utama, 64-bit) & `%s` (32-bit)\n' "${{ env.RELEASE_FILE_NAME }}" "$(basename "${{ env.RELEASE_ALT_FILE_PATH }}")" >> release_notes.md
+          fi
+        env:
+          BUILD_MODE: ${{ env.BUILD_MODE }}
+
+      - name: 8a. Muat Naik Aset GitHub Release (Android)
+        if: env.BUILD_MODE != 'windows_exe'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: "${{ env.RELEASE_TAG }}"
           name: "${{ env.RELEASE_TITLE }}"
           body_path: release_notes.md
-          files: ${{ env.RELEASE_FILE_PATH }}
+          files: |
+            ${{ env.RELEASE_FILE_PATH }}
+            ${{ env.RELEASE_ALT_FILE_PATH }}
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -747,5 +786,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OperasiDaulat-${{ env.RELEASE_TAG }}
-          path: ${{ env.RELEASE_FILE_PATH }}
+          path: |
+            ${{ env.RELEASE_FILE_PATH }}
+            ${{ env.RELEASE_ALT_FILE_PATH }}
           retention-days: 14
