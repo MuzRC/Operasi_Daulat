@@ -108,7 +108,7 @@ Operasi_Daulat/
 │   │   ├── ProceduralWeaponBuilder.gd                         [Fasa 3B]
 │   │   ├── TacticalThrowable.gd                               [Fasa 5]
 │   │   ├── TargetDummy.gd                                     [Fasa 3B]
-│   │   └── TouchHUD.gd                                        [Fasa 8B — +Last Stand Over]
+│   │   └── TouchHUD.gd                                        [Hotfix CI — Fix indent L428]
 │   ├── modes/
 │   │   └── LastStandMode.gd                                   [Fasa 8B — Baharu]
 │   ├── ui/
@@ -159,8 +159,12 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP — SEMUA SELESAI!)
   * scenes/last_stand.tscn & scripts/modes/LastStandMode.gd (Mod bertahan gelombang infiniti dengan pertukaran cuaca, boss VIP setiap gelombang ke-3, rehat 5s + bekalan auto, segar semula tong/kotak & ganjaran Kredit/XP terus ke SaveManager).
   * Kemaskini MissionDatabase.gd (muat Zone01Data–Zone10Data -> 70/70 misi!), SaveManager.gd (rekod Best Wave Last Stand), TouchHUD.gd (show_last_stand_over), MissionRunner.gd (radio tamat kempen Z10_S4), MainMenu.gd (butang MOD LAST STAND terus buka last_stand.tscn), GameConfig.gd (V1.0 FINAL) & Localization.gd (761 kunci BM/EN sepadan).
 
+- Hotfix CI Step 5b (Operasi_Daulat_Fix_TouchHUD.zip — Selesai Dijana):
+  * scripts/fps/TouchHUD.gd: Buang baris tersalah indent `_throw_finger_idx = -1` pada baris 428 di dalam blok `if idx == _sprint_finger_idx:` (punca Parse Error: Expected statement, found "Indent" instead pada L429) dan pindahkan reset `_throw_finger_idx = -1` ke dalam `_on_pause_pressed()`.
+  * Audit indentasi & blok dijalankan ke atas kesemua 39 fail `.gd` (tiada ralat indentasi lain ditemui).
+
 [SEDANG DILAKSANAKAN]
-- Pengguna ekstrak Fasa 8B & PUSH SEKALI semua fasa terkumpul ke GitHub (MuzRC/Operasi_Daulat), jalankan build full_apk di GitHub Actions & uji penuh atas telefon Android.
+- Menunggu pengguna ekstrak Operasi_Daulat_Fix_TouchHUD.zip, push ke GitHub (MuzRC/Operasi_Daulat) & jalankan semula workflow full_apk di GitHub Actions untuk sahkan Step 5b & export APK.
 
 [DALAM PERANCANGAN]
 - Ujian lapangan pasca-V1.0 pada peranti Android (balancing damage/HP bos, prestasi FPS pada cuaca ribut, pengujian updater DownloadManager & auto-install) serta sebarang kemas kini/tampalan kecil .pck jika ada maklum balas pemain.
@@ -168,11 +172,11 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP — SEMUA SELESAI!)
 ================================================================
 PANDUAN TERMUX FINAL (PULL + REBASE + UNZIP 8B + COMMIT & PUSH SEKALI!)
 ================================================================
-# Semua perubahan fasa terkumpul dipush sekali ke GitHub (tiada git clone):
-cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fasa_8B.zip -d ~/Operasi_Daulat && git status && git add -A && (git diff --cached --quiet || git commit -m "feat(v1.0-final): lengkap 10 Zon (70 misi), Bos Komander Daris & Mod Last Stand") && git pull --rebase --autostash origin main && git push origin main
+# Ekstrak & push hotfix TouchHUD.gd (tanpa git clone):
+cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fix_TouchHUD.zip -d ~/Operasi_Daulat && git status && git add -A && (git diff --cached --quiet || git commit -m "fix(hud): betulkan ralat indent TouchHUD baris 428 & reset throw masa pause") && git pull --rebase --autostash origin main && git push origin main
 
 # (Jika AI perlukan fail untuk disemak selepas ujian Actions, salin ke folder Download):
 # cp ~/Operasi_Daulat/<laluan_fail> ~/storage/downloads/
 ================================================================
-KEMASKINI TERAKHIR: 2026-12-20 (Fasa 8B / V1.0 FINAL dijana)
+KEMASKINI TERAKHIR: 2026-12-20 (Hotfix CI: TouchHUD.gd indent L428)
 ================================================================

@@ -425,7 +425,6 @@ func _handle_touch_event(idx: int, pos: Vector2, pressed: bool) -> void:
 			_throw_finger_idx = -1
 		if idx == _sprint_finger_idx:
 			_sprint_finger_idx = -1
-		_throw_finger_idx = -1
 			_player.call("set_sprint_touch", false)
 		if idx == _look_finger_idx:
 			_look_finger_idx = -1
@@ -876,6 +875,7 @@ func _on_pause_pressed() -> void:
 		_fire_finger_idx = -1
 		_ads_finger_idx = -1
 		_sprint_finger_idx = -1
+		_throw_finger_idx = -1
 		_joy_knob = Vector2.ZERO
 	else:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
