@@ -445,6 +445,8 @@ func _on_modal_action_pressed() -> void:
 		UpdateChecker.open_install_permission_settings()
 	elif _modal_mode == "install_now":
 		UpdateChecker.trigger_install_pending()
+	elif _modal_mode == "open_sandbox":
+		get_tree().change_scene_to_file("res://scenes/fps_sandbox.tscn")
 	elif _modal_mode == "retry_update":
 		_on_update_pressed()
 	elif _modal_mode == "downloading":
@@ -476,7 +478,7 @@ func _on_play_pressed() -> void:
 		int(mc.get("story", 0)),
 		int(mc.get("contract", 0))
 	]
-	_show_modal(Localization.t("modal_play_title"), body_txt)
+	_show_modal(Localization.t("modal_play_title"), body_txt, Localization.t("btn_open_sandbox"), "open_sandbox", "", true)
 
 func _on_armory_pressed() -> void:
 	AudioManager.play_ui_click()

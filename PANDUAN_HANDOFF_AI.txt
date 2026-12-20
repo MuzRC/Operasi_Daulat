@@ -36,63 +36,61 @@ MAKLUMAT PROJEK & KEPUTUSAN REKA BENTUK
 ================================================================
 STATUS SEMAKAN ARAHAN KEKAL #8 (SISTEM KEMAS KINI DALAM APP)
 ================================================================
-- Status semasa (Fasa 2 — SIAP DIJANA, menunggu ujian compile Gradle CI/CD & telefon):
-  * Butang "SEMAK KEMAS KINI" / "CHECK UPDATE" dalam Menu Utama kini bersambung ke
-    UpdateChecker.gd + Plugin Android Native v2 (OperasiDaulatUpdaterPlugin.java).
-  * Muat turun skrin off: Menggunakan sistem Android DownloadManager (kekal berjalan
-    di proses sistem walau app ditutup atau skrin padam) + notifikasi kemajuan.
-  * BroadcastReceiver statik (DownloadCompleteReceiver.java): Jika app ditutup ketika
-    skrin off & muat turun siap, notifikasi 1-ketik terus muncul untuk buka pemasang.
-  * Auto-install & elak install freeze:
-    - Pemantauan kemajuan dijalankan di HandlerThread latar belakang (600ms), tiada lag UI.
-    - Pengesahan integriti APK (saiz tepat & getPackageArchiveInfo + padanan packageName)
-      dijalankan sebelum pemasang dibuka.
-    - Semakan izin REQUEST_INSTALL_PACKAGES (Android 8+) dengan butang terus ke tetapan
-      & sambung auto-install automatik dalam onMainResume() sebaik pengguna kembali.
-    - Debounce pelancaran pemasang (2.5s) & FileProvider unik (${applicationId}.odupdater.fileprovider).
-  * Suis Auto-Pasang (ON/OFF) & bar kemajuan langsung (ProgressBar MB / %) disediakan dalam modal.
-  * Pemuat patch ringan .pck: salinan atomik ke user://patches/, pendaftaran user://active_patch.json,
-    mount awal dalam GameConfig._enter_tree(), serta pembersihan automatik patch lama jika APK baharu dipasang.
+- Status semasa (disemak semula pada Fasa 3A):
+  * Tiada perubahan diperlukan pada modul updater dalam Fasa 3A.
+  * Butang manual "SEMAK KEMAS KINI" / "CHECK UPDATE" dalam Menu Utama aktif dan
+    tersambung ke UpdateChecker.gd + plugin Android native v2 (Fasa 2):
+    - DownloadManager (muat turun berterusan latar belakang walau skrin off).
+    - DownloadCompleteReceiver.java (notifikasi 1-ketik jika app ditutup semasa selesai).
+    - Polling HandlerThread 600ms, pengesahan saiz & getPackageArchiveInfo(),
+      semakan izin REQUEST_INSTALL_PACKAGES + sambung auto-install pada onMainResume(),
+      serta debounce 2.5s bagi elak install freeze.
+    - Pemuat patch ringan .pck + pembersihan automatik jika APK baharu dipasang.
+  * Status ujian peranti: masih menunggu pengesahan binaan Gradle GitHub Actions
+    & ujian sebenar di telefon Android (termasuk pengurusan latar belakang peranti).
 
 ================================================================
-STRUKTUR POKOK FAIL PROJEK (DIKEMASKINI — FASA 2)
+STRUKTUR POKOK FAIL PROJEK (DIKEMASKINI — FASA 3A)
 ================================================================
 Operasi_Daulat/
-├── .github/
-│   └── workflows/
-│       └── build-apk.yml                                      [Fasa 2 — Dikemaskini: Step 5a Gradle overlay]
+├── .github/workflows/
+│   └── build-apk.yml                                          [Fasa 2]
 ├── android_updater_overlay/
 │   ├── java/com/muzrc/operasidaulat/
-│   │   ├── DownloadCompleteReceiver.java                      [Fasa 2 — Baharu]
-│   │   └── OperasiDaulatUpdaterPlugin.java                    [Fasa 2 — Baharu]
+│   │   ├── DownloadCompleteReceiver.java                      [Fasa 2]
+│   │   └── OperasiDaulatUpdaterPlugin.java                    [Fasa 2]
 │   └── res/xml/
-│       └── od_file_paths.xml                                  [Fasa 2 — Baharu]
+│       └── od_file_paths.xml                                  [Fasa 2]
 ├── scenes/
+│   ├── fps_sandbox.tscn                                       [Fasa 3A — Baharu]
 │   ├── main_menu.tscn                                         [Fasa 1A]
 │   └── settings_menu.tscn                                     [Fasa 1B]
 ├── scripts/
 │   ├── autoload/
 │   │   ├── AudioManager.gd                                    [Fasa 1B]
-│   │   ├── GameConfig.gd                                      [Fasa 2 — Dikemaskini: .pck bootstrap]
-│   │   ├── Localization.gd                                    [Fasa 2 — Dikemaskini: kunci BM/EN updater]
+│   │   ├── GameConfig.gd                                      [Fasa 3A — Dikemaskini]
+│   │   ├── Localization.gd                                    [Fasa 3A — Dikemaskini]
 │   │   ├── MissionDatabase.gd                                 [Fasa 1B]
-│   │   ├── SaveManager.gd                                     [Fasa 2 — Dikemaskini: auto_install & meta patch]
-│   │   ├── UpdateChecker.gd                                   [Fasa 2 — Dikemaskini: native bridge + .pck]
+│   │   ├── SaveManager.gd                                     [Fasa 2]
+│   │   ├── UpdateChecker.gd                                   [Fasa 2]
 │   │   └── WeaponDatabase.gd                                  [Fasa 1B]
+│   ├── fps/
+│   │   ├── FpsSandbox.gd                                      [Fasa 3A — Baharu]
+│   │   ├── PlayerController.gd                                [Fasa 3A — Baharu]
+│   │   ├── TargetDummy.gd                                     [Fasa 3A — Baharu]
+│   │   └── TouchHUD.gd                                        [Fasa 3A — Baharu]
 │   └── ui/
-│       ├── MainMenu.gd                                        [Fasa 2 — Dikemaskini: modal progress & auto-install]
+│       ├── MainMenu.gd                                        [Fasa 3A — Dikemaskini]
 │       └── SettingsMenu.gd                                    [Fasa 1B]
 ├── tools/
-│   └── apply_android_updater_overlay.py                       [Fasa 2 — Baharu]
-├── .gitignore                                                 [Fasa 2 — Dikemaskini: abaikan android/build/]
-├── export_presets.cfg                                         [Fasa 2 — Dikemaskini: use_gradle_build=true]
+│   └── apply_android_updater_overlay.py                       [Fasa 2]
+├── .gitignore                                                 [Fasa 2]
+├── export_presets.cfg                                         [Fasa 2]
 ├── icon.svg                                                   [Fasa 1A]
-├── PANDUAN_HANDOFF_AI.txt                                     [Fasa 2 — Dikemaskini]
+├── PANDUAN_HANDOFF_AI.txt                                     [Fasa 3A — Dikemaskini]
 ├── project.godot                                              [Fasa 1B]
 ├── README.md                                                  [Fasa 1A]
 └── version.json                                               [Fasa 1A]
-
-(Nota: Folder android/build/ diekstrak secara dinamik oleh GitHub Actions dari android_source.zip — tidak perlu disimpan dalam repo git.)
 
 ================================================================
 PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP)
@@ -103,19 +101,19 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP)
 - Penetapan konsep permainan (Godot 4.6, fiksyen taktikal, buang 72 jam, 10 Zon x 7 Misi handcrafted + Last Stand).
 - Fasa 1A (Operasi_Daulat_Fasa_1A.zip): Rangka projek Godot 4.6, CI/CD, GameConfig & Menu Utama awal.
 - Fasa 1B (Operasi_Daulat_Fasa_1B.zip): Skrin Tetapan Penuh (4 tab, debounce slider), dwi-bahasa BM/EN, SaveManager, AudioManager, WeaponDatabase, MissionDatabase & penyemak version.json.
-- Fasa 2  (Operasi_Daulat_Fasa_2.zip — Selesai Dijana):
-  * Plugin Android native v2 (OperasiDaulatUpdaterPlugin.java + DownloadCompleteReceiver.java + od_file_paths.xml).
-  * Skrip suntikan overlay CI/CD (tools/apply_android_updater_overlay.py) + Step 5a dalam .github/workflows/build-apk.yml.
-  * export_presets.cfg (use_gradle_build=true untuk preset Android; kecualikan overlay/tools dari AndroidPatch).
-  * .gitignore (abaikan android/build/ dan android/.build_version).
-  * Naik taraf GameConfig.gd (mount .pck awal & auto-padam patch lama bila APK naik taraf), SaveManager.gd, Localization.gd, UpdateChecker.gd & MainMenu.gd.
+- Fasa 2  (Operasi_Daulat_Fasa_2.zip): Plugin updater Android native v2 (DownloadManager skrin off, FileProvider, BroadcastReceiver, auto-install anti-freeze), Step 5a Gradle overlay & pemuat patch .pck.
+- Fasa 3A (Operasi_Daulat_Fasa_3A.zip — Selesai Dijana):
+  * scripts/fps/PlayerController.gd (gerak, lari, tunduk + semak siling, lompat + coyote time, ADS, giroskop, auto-aim assist dengan semakan halangan dinding, auto-fire, lampu suluh, NVG, headbob, recoil, hitscan headshot 2x, tracer peluru & model senjata sementara).
+  * scripts/fps/TouchHUD.gd (multitouch joystick, butang TEMBAK boleh seret untuk aim, ADS/Sprint Hold-Toggle, susun atur kidal, crosshair dinamik & hit marker ikut tetapan, nombor kerosakan terapung, overlay NVG, kompas & menu jeda).
+  * scripts/fps/TargetDummy.gd (sasaran badan/kepala berasingan, flash kena, strafe opsyenal, jatuh & hidup semula auto).
+  * scripts/fps/FpsSandbox.gd & scenes/fps_sandbox.tscn (Lapang Sasar 10m–50m, bunker gelap untuk uji lampu/NVG, kanopi rendah untuk uji crouch, platform tinggi, suis siang/malam).
+  * Kemaskini GameConfig.gd (FASA 3A), Localization.gd (kunci BM/EN HUD/Pause/Sandbox), MainMenu.gd (butang BUKA LAPANG SASAR).
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna push Fasa 2 ke GitHub (MuzRC/Operasi_Daulat), uji workflow full_apk (pastikan Step 5a Gradle overlay, Step 5b GDScript & Step 7 Gradle APK export hijau), dan uji muat turun/auto-install pada telefon Android.
+- Menunggu pengguna push Fasa 3A ke GitHub (MuzRC/Operasi_Daulat), jalankan build full_apk (sahkan Step 5a Gradle overlay, Step 5b validator GDScript & Step 7 export APK), serta uji kawalan sentuh FPS, auto-aim, auto-fire, giroskop, lampu suluh, NVG & mod malam di telefon.
 
 [DALAM PERANCANGAN]
-- Fasa 3A : PlayerController.gd & TouchHUD.gd (gerak, lari, tunduk, lompat, ADS, gyro, auto-aim, auto-fire, lampu suluh/NVG) dengan model sementara.
-- Fasa 3B : ProceduralWeaponBuilder.gd (model senjata low-poly taktikal berlapis + aksesori) & alat taktikal (grenade, smoke, flashbang).
+- Fasa 3B : ProceduralWeaponBuilder.gd (model senjata low-poly taktikal berlapis + aksesori optic/muzzle/underbarrel/mag) & alat taktikal (grenade, smoke, flashbang).
 - Fasa 4A : MapBuilder.gd (persekitaran modular berdetil, tong meletup, kotak pecah, cuaca/waktu, buka/tutup laluan) + arena ujian.
 - Fasa 4B : EnemyAI.gd (5 peranan: Pengawal, Rusher, Sniper laser merah, Operator Radio, Heavy) & CampaignManager.gd (7 jenis objektif, mid-mission twist, dialog radio, checkpoint).
 - Fasa 5  : Skrin Armory 3D (paparan senjata berpusing & upgrade), Audio Prosedural, VFX gunfeel & penalaan prestasi FPS.
@@ -129,11 +127,11 @@ PELAN BERFASA (8 FASA UTAMA / 14 PUSINGAN ZIP)
 ================================================================
 PANDUAN TERMUX STANDARD (SEGERAK, UNZIP & PUSH TANPA RALAT)
 ================================================================
-# Salin & jalankan satu blok untuk ekstrak Fasa 2 dan push ke GitHub
-cd ~ && ([ -d ~/Operasi_Daulat ] || git clone https://github.com/MuzRC/Operasi_Daulat.git) && cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fasa_2.zip -d ~/Operasi_Daulat && git status && git add -A && git commit -m "feat(fasa-2): plugin updater Android native skrin-off, auto-install anti-freeze & pemuat patch .pck" && git pull --rebase --autostash origin main && git push origin main
+# Salin & jalankan satu blok untuk ekstrak Fasa 3A dan push ke GitHub
+cd ~ && ([ -d ~/Operasi_Daulat ] || git clone https://github.com/MuzRC/Operasi_Daulat.git) && cd ~/Operasi_Daulat && git pull --rebase --autostash origin main && unzip -o ~/storage/downloads/Operasi_Daulat_Fasa_3A.zip -d ~/Operasi_Daulat && git status && git add -A && git commit -m "feat(fasa-3a): PlayerController FPS, TouchHUD multitouch, TargetDummy & Lapang Sasar" && git pull --rebase --autostash origin main && git push origin main
 
 # (Jika AI perlukan fail untuk disemak nanti, salin ke folder Download telefon)
 # cp ~/Operasi_Daulat/<laluan_fail> ~/storage/downloads/
 ================================================================
-KEMASKINI TERAKHIR: 2026-12-20 (Fasa 2 dijana)
+KEMASKINI TERAKHIR: 2026-12-20 (Fasa 3A dijana)
 ================================================================

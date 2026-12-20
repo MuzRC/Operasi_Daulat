@@ -28,10 +28,10 @@ const STRINGS_MS: Dictionary = {
 	"menu_diag": "INFO PERANTI & DIAGNOSTIK",
 	"menu_card_title": "RINGKASAN BINAAN",
 	"menu_card_body": "• Kempen: %d Zon × %d Misi (%d rangka misi)\n• Pecahan: %d Cerita + %d Kontrak / Zon\n• Senjata Berdaftar: %d jenis (Armory Fasa 5)\n• Enjin: Godot 4.6 (%s)\n• Dwi-Bahasa: Aktif (BM / EN)\n• Auto-Update Native: Aktif (Fasa 2)",
-	"menu_footer": "Fasa 2 aktif • Muat turun kemas kini Android skrin-off (DownloadManager), auto-install anti-freeze & pemuat patch .pck sedia.",
+	"menu_footer": "Fasa 3A aktif • Pengawal FPS, HUD sentuh multitouch, giroskop, auto-aim/auto-fire, lampu suluh, NVG & Lapang Sasar sedia diuji.",
 	# Modal Menu Utama
 	"modal_play_title": "KEMPEN — OPERASI DAULAT",
-	"modal_play_body": "Rangka data %d Zon × %d Misi (%d Cerita + %d Kontrak unik) sudah disediakan dalam MissionDatabase.\n\n• Fasa 3A–3B: Kawalan FPS, sentuhan & senjata low-poly berdetil\n• Fasa 4A–4B: MapBuilder modular, 5 jenis AI & CampaignManager\n• Fasa 6A: Zon 1 (Pesisir & Jeti — 7 misi handcrafted pertama)",
+	"modal_play_body": "Rangka data %d Zon × %d Misi (%d Cerita + %d Kontrak unik) sudah disediakan dalam MissionDatabase.\n\n• Fasa 3A: AKTIF — tekan BUKA LAPANG SASAR untuk uji kawalan FPS, giroskop, lampu & NVG!\n• Fasa 3B: Model senjata low-poly berdetil & alat taktikal\n• Fasa 4A–4B: MapBuilder modular, 5 jenis AI & CampaignManager\n• Fasa 6A: Zon 1 (Pesisir & Jeti — 7 misi handcrafted pertama)",
 	"modal_armory_title": "ARMORY & UPGRADE SENJATA",
 	"modal_armory_body": "Rangka data %d senjata (Mula: Pistol Taktikal + Assault Rifle; Buka Kunci: SMG, Shotgun, DMR, Battle Rifle) serta slot naik taraf sudah didaftarkan.\n\nPaparan 3D berpusing & kedai upgrade dijadualkan pada Fasa 5.",
 	"modal_last_stand_title": "MOD LAST STAND",
@@ -155,7 +155,26 @@ const STRINGS_MS: Dictionary = {
 	"upd_native_active_badge": "Native Android DownloadManager Aktif (Skrin Off Disokong)",
 	"upd_native_fallback_badge": "Mod HTTP/Pelayar (Binaan Native Android Aktif di APK)",
 	"upd_error_dl_title": "RALAT MUAT TURUN / PASANG",
-	"upd_error_dl_body": "Proses kemas kini tidak dapat diteruskan.\nSebab: %s\n\nAnda boleh tekan CUBA LAGI atau BUKA PAUTAN pelayar."
+	"upd_error_dl_body": "Proses kemas kini tidak dapat diteruskan.\nSebab: %s\n\nAnda boleh tekan CUBA LAGI atau BUKA PAUTAN pelayar.",
+	# Fasa 3A — FPS PlayerController, TouchHUD & Lapang Sasar
+	"btn_open_sandbox": "BUKA LAPANG SASAR",
+	"hud_btn_fire": "TEMBAK",
+	"hud_btn_ads": "ADS",
+	"hud_btn_jump": "LOMPAT",
+	"hud_btn_crouch": "TUNDUK",
+	"hud_btn_reload": "ISI",
+	"hud_btn_sprint": "LARI",
+	"hud_btn_flash": "LAMPU",
+	"hud_btn_nvg": "NVG",
+	"hud_btn_night": "MALAM",
+	"hud_btn_day": "SIANG",
+	"hud_reloading": "MENGISI...",
+	"hud_hits_label": "TUMBANG",
+	"pause_title": "PERMAINAN DIJEDA",
+	"pause_sandbox_note": "Lapang Sasar Ujian (Fasa 3A) — Model senjata berdetil masuk di Fasa 3B. Tetapan boleh diubah di Menu Utama.",
+	"pause_resume": "SAMBUNG",
+	"pause_restart": "MULA SEMULA SASARAN",
+	"pause_main_menu": "KEMBALI KE MENU UTAMA"
 }
 
 const STRINGS_EN: Dictionary = {
@@ -180,10 +199,10 @@ const STRINGS_EN: Dictionary = {
 	"menu_diag": "DEVICE INFO & DIAGNOSTICS",
 	"menu_card_title": "BUILD SUMMARY",
 	"menu_card_body": "• Campaign: %d Zones × %d Missions (%d mission slots)\n• Split: %d Story + %d Contracts / Zone\n• Registered Weapons: %d types (Armory Phase 5)\n• Engine: Godot 4.6 (%s)\n• Bilingual UI: Active (BM / EN)\n• Native Auto-Update: Active (Phase 2)",
-	"menu_footer": "Phase 2 active • Screen-off Android updater (DownloadManager), anti-freeze auto-install & .pck patch loader ready.",
+	"menu_footer": "Phase 3A active • FPS controller, multitouch HUD, gyro, auto-aim/auto-fire, flashlight, NVG & Firing Range ready to test.",
 	# Main Menu Modals
 	"modal_play_title": "CAMPAIGN — OPERASI DAULAT",
-	"modal_play_body": "The %d-Zone × %d-Mission data schema (%d Story + %d unique Contracts) is registered in MissionDatabase.\n\n• Phase 3A–3B: FPS controls, touch HUD & detailed low-poly weapons\n• Phase 4A–4B: Modular MapBuilder, 5 AI roles & CampaignManager\n• Phase 6A: Zone 1 (Coastal Pier — first 7 handcrafted missions)",
+	"modal_play_body": "The %d-Zone × %d-Mission data schema (%d Story + %d unique Contracts) is registered in MissionDatabase.\n\n• Phase 3A: ACTIVE — tap OPEN TEST RANGE to test FPS controls, gyro, light & NVG!\n• Phase 3B: Detailed low-poly weapons & tactical throwables\n• Phase 4A–4B: Modular MapBuilder, 5 AI roles & CampaignManager\n• Phase 6A: Zone 1 (Coastal Pier — first 7 handcrafted missions)",
 	"modal_armory_title": "ARMORY & WEAPON UPGRADE",
 	"modal_armory_body": "The %d-weapon data schema (Starter: Tactical Pistol + Assault Rifle; Unlock: SMG, Shotgun, DMR, Battle Rifle) and upgrade slots are ready.\n\nRotating 3D showcase & upgrade shop scheduled for Phase 5.",
 	"modal_last_stand_title": "LAST STAND MODE",
@@ -307,7 +326,26 @@ const STRINGS_EN: Dictionary = {
 	"upd_native_active_badge": "Native Android DownloadManager Active (Screen-Off Supported)",
 	"upd_native_fallback_badge": "HTTP/Browser Fallback (Native Updater Active in Android APK)",
 	"upd_error_dl_title": "DOWNLOAD / INSTALL ERROR",
-	"upd_error_dl_body": "Could not complete the update process.\nReason: %s\n\nYou can tap RETRY or OPEN LINK in browser."
+	"upd_error_dl_body": "Could not complete the update process.\nReason: %s\n\nYou can tap RETRY or OPEN LINK in browser.",
+	# Phase 3A — FPS PlayerController, TouchHUD & Test Range
+	"btn_open_sandbox": "OPEN TEST RANGE",
+	"hud_btn_fire": "FIRE",
+	"hud_btn_ads": "ADS",
+	"hud_btn_jump": "JUMP",
+	"hud_btn_crouch": "CROUCH",
+	"hud_btn_reload": "RELOAD",
+	"hud_btn_sprint": "SPRINT",
+	"hud_btn_flash": "LIGHT",
+	"hud_btn_nvg": "NVG",
+	"hud_btn_night": "NIGHT",
+	"hud_btn_day": "DAY",
+	"hud_reloading": "RELOADING...",
+	"hud_hits_label": "KO",
+	"pause_title": "PAUSED",
+	"pause_sandbox_note": "Firing Range Sandbox (Phase 3A) — Detailed low-poly weapons arrive in Phase 3B. Settings are in Main Menu.",
+	"pause_resume": "RESUME",
+	"pause_restart": "RESET RANGE",
+	"pause_main_menu": "RETURN TO MAIN MENU"
 }
 
 func get_language() -> String:
