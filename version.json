@@ -1,15 +1,15 @@
 {
   "versionCode": 22,
   "versionName": "1.0.22",
-  "latestVersion": "1.0.22",
+  "latestVersion": "1.0.24",
   "apkVersionCode": 22,
   "apkVersionName": "1.0.22",
   "apkUrl": "https://github.com/MuzRC/Operasi_Daulat/releases/download/v1.0.22/OperasiDaulat-v1.0.22-arm64-v8a-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Operasi_Daulat/releases/download/v1.0.22/OperasiDaulat-v1.0.22-arm64-v8a-signed.apk",
   "size": 26674355,
-  "patchVersion": 22,
-  "pckUrl": "",
-  "pckSize": 0,
-  "releaseNotes": "- fix(ci): tambah .gdignore, buang *.import & asingkan binaan Split ABI bersih\n- perf(ci): aktifkan mampatan native & split APK arm64-v8a / armeabi-v7a",
+  "patchVersion": 24,
+  "pckUrl": "https://github.com/MuzRC/Operasi_Daulat/releases/download/patch-v1.0.24/OperasiDaulat-patch-v1.0.24.pck",
+  "pckSize": 640448,
+  "releaseNotes": "- fix(input): asingkan joystick pergerakan & butang tembak sahaja",
   "updatedAt": "2026-12-20"
 }
