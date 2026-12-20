@@ -26,6 +26,7 @@ var _mission_elapsed: float = 0.0
 var _wave_timer: float = 0.0
 var _obj_progress: float = 0.0
 var _is_sandbox_run: bool = true
+var _training_reward_ratio: float = 0.0
 
 # Rekod Checkpoint
 var _checkpoint_step_idx: int = 0
@@ -57,7 +58,7 @@ func _process(delta: float) -> void:
 		if _wave_timer >= dur:
 			complete_current_step()
 
-func start_mission(mission_id: String, steps: Array[Dictionary], initial_spawn: Vector3, sandbox_run: bool = false) -> void:
+func start_mission(mission_id: String, steps: Array[Dictionary], initial_spawn: Vector3, sandbox_run: bool = false, training_reward_ratio: float = 0.0) -> void:
 	_mission_id = mission_id
 	_steps = steps.duplicate(true)
 	_current_step_idx = -1
@@ -72,6 +73,7 @@ func start_mission(mission_id: String, steps: Array[Dictionary], initial_spawn: 
 	_obj_progress = 0.0
 	_mission_active = true
 	_is_sandbox_run = sandbox_run
+	_training_reward_ratio = clampf(training_reward_ratio, 0.0, 1.0)
 	_radio_queue.clear()
 	_radio_timer = 0.0
 	_checkpoint_step_idx = 0
@@ -195,6 +197,7 @@ func trigger_mission_failed(reason_key: String = "fail_kia") -> void:
 	if not _mission_active:
 		return
 	_mission_active = false
+	AudioManager.play_mission_failed()
 	mission_failed.emit(reason_key)
 
 func queue_radio(sender: String, msg: String, duration: float = 4.2) -> void:
@@ -209,6 +212,7 @@ func _advance_radio() -> void:
 		return
 	var entry: Dictionary = _radio_queue.pop_front() as Dictionary
 	_radio_timer = float(entry["dur"])
+	AudioManager.play_radio_chirp()
 	radio_message_shown.emit(str(entry["sender"]), str(entry["msg"]))
 
 func _finish_mission_success() -> void:
@@ -222,6 +226,13 @@ func _finish_mission_success() -> void:
 
 	if not _is_sandbox_run and not _mission_id.is_empty():
 		SaveManager.add_credits(total_credits)
+		SaveManager.add_xp(total_xp)
+	elif _training_reward_ratio > 0.0:
+		total_credits = int(round(float(total_credits) * _training_reward_ratio))
+		total_xp = int(round(float(total_xp) * _training_reward_ratio))
+		SaveManager.add_credits(total_credits)
+		SaveManager.add_xp(total_xp)
+	AudioManager.play_mission_victory()
 
 	var summary: Dictionary = {
 		"mission_id": _mission_id,

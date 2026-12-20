@@ -96,6 +96,8 @@ func _step_physics(delta: float) -> void:
 			var hpos: Vector3 = hit.get("position", from_p) as Vector3
 			global_position = hpos + nrm * (PROJ_RADIUS + 0.01)
 			var bounce_factor: float = 0.42
+			if _vel.length() > 1.8:
+				AudioManager.play_bounce()
 			_vel = _vel.bounce(nrm) * bounce_factor
 			if absf(nrm.y) > 0.7:
 				_vel.x *= 0.72
@@ -132,6 +134,7 @@ func _detonate() -> void:
 func _trigger_frag(boom_pos: Vector3) -> void:
 	_vfx_duration = 1.15
 	_vfx_timer = _vfx_duration
+	AudioManager.play_explosion()
 	AudioManager.trigger_haptic(85)
 
 	# Teras letupan
@@ -225,6 +228,7 @@ func _trigger_smoke(_boom_pos: Vector3) -> void:
 	_vfx_duration = 10.0
 	_vfx_timer = _vfx_duration
 	add_to_group("smoke_cloud")
+	AudioManager.play_smoke_hiss()
 	AudioManager.trigger_haptic(30)
 
 	for i: int in range(10):
@@ -249,6 +253,7 @@ func _trigger_smoke(_boom_pos: Vector3) -> void:
 func _trigger_flashbang(boom_pos: Vector3) -> void:
 	_vfx_duration = 0.55
 	_vfx_timer = _vfx_duration
+	AudioManager.play_flashbang()
 	AudioManager.trigger_haptic(60)
 
 	_core_sphere = MeshInstance3D.new()

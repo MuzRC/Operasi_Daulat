@@ -54,6 +54,7 @@ func _ready() -> void:
 	_build_ui()
 	_build_modal()
 	_apply_translations()
+	AudioManager.start_menu_ambient()
 	queue_redraw()
 
 func _exit_tree() -> void:
@@ -519,9 +520,8 @@ func _on_play_pressed() -> void:
 	_show_modal(Localization.t("modal_play_title"), body_txt, Localization.t("btn_open_combat_sandbox"), "open_combat_sandbox", "", true, false, false, Localization.t("btn_open_world_sandbox"), Localization.t("btn_open_sandbox"))
 
 func _on_armory_pressed() -> void:
-	AudioManager.play_ui_click()
-	var body_txt: String = Localization.t("modal_armory_body") % WeaponDatabase.get_weapon_count()
-	_show_modal(Localization.t("modal_armory_title"), body_txt)
+	AudioManager.play_ui_confirm()
+	get_tree().change_scene_to_file("res://scenes/armory_menu.tscn")
 
 func _on_last_stand_pressed() -> void:
 	AudioManager.play_ui_click()

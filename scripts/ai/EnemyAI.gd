@@ -610,6 +610,8 @@ func _fire_at_player() -> void:
 	var origin: Vector3 = _muzzle_point.global_position
 	var target_pos: Vector3 = _target_player.global_position + Vector3(0.0, 1.25, 0.0)
 	var dist: float = origin.distance_to(target_pos)
+	var s_cat: String = "shotgun" if enemy_role == "rusher" else ("dmr" if enemy_role == "sniper" else ("battle_rifle" if enemy_role == "heavy" else "assault_rifle"))
+	AudioManager.play_distant_shot(s_cat, dist)
 	var base_dir: Vector3 = (target_pos - origin).normalized()
 	var total_shots: int = _pellets * _burst_shots
 	var hit_acc_scale: float = clampf(1.0 - (dist / 85.0) * 0.45, 0.35, 0.95)

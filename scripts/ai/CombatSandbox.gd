@@ -166,7 +166,7 @@ func _begin_fresh_mission() -> void:
 			"on_enter_twist": {"kind": "open_extract"}
 		}
 	]
-	_campaign.call("start_mission", "combat_sandbox_4b", steps, Vector3(0.0, 0.15, 22.0), true)
+	_campaign.call("start_mission", "combat_sandbox_4b", steps, Vector3(0.0, 0.15, 22.0), true, 0.60)
 	_sync_enemy_count()
 
 func _resume_from_checkpoint() -> void:

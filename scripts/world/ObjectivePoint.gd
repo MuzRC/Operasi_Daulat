@@ -70,6 +70,7 @@ func _complete_now() -> void:
 		follow_player = true
 	elif obj_kind == "sabotage" and _prop_root != null:
 		_prop_root.visible = false
+		AudioManager.play_explosion()
 		var boom_m: MeshInstance3D = MeshInstance3D.new()
 		var bsm: SphereMesh = SphereMesh.new()
 		bsm.radius = 1.6
@@ -86,6 +87,7 @@ func _complete_now() -> void:
 		tw.tween_property(boom_m, "scale", Vector3.ONE * 2.8, 0.55)
 		tw.parallel().tween_property(bm_mat, "albedo_color:a", 0.0, 0.55)
 		tw.tween_callback(boom_m.queue_free)
+	AudioManager.play_objective_done()
 	AudioManager.trigger_haptic(55)
 	objective_completed.emit(obj_id, obj_kind, global_position)
 

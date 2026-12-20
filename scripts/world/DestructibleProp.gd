@@ -154,6 +154,7 @@ func _process(delta: float) -> void:
 						pl_node.call("heal_and_refill", 40.0, 25.0, 0.0)
 					elif drop_kind == "ammo":
 						pl_node.call("heal_and_refill", 0.0, 0.0, 0.5)
+				AudioManager.play_pickup()
 				AudioManager.trigger_haptic(22)
 				_pickup_orb.queue_free()
 				_pickup_orb = null
@@ -201,6 +202,7 @@ func _destroy_prop() -> void:
 func _spawn_barrel_explosion(boom_pos: Vector3) -> void:
 	_vfx_duration = 1.25
 	_vfx_timer = _vfx_duration
+	AudioManager.play_explosion()
 	AudioManager.trigger_haptic(95)
 
 	_core_sphere = MeshInstance3D.new()
@@ -311,6 +313,7 @@ func _spawn_barrel_explosion(boom_pos: Vector3) -> void:
 func _spawn_crate_break() -> void:
 	_vfx_duration = 1.45
 	_vfx_timer = _vfx_duration
+	AudioManager.play_crate_break()
 	AudioManager.trigger_haptic(28)
 
 	var plank_mat: StandardMaterial3D = _make_mat(Color(0.52, 0.37, 0.21, 1.0), 0.88, 0.03, false)

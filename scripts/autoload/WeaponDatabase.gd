@@ -1,7 +1,7 @@
 extends Node
 
 # Autoload Rangka Data Senjata & Naik Taraf — Operasi Daulat (Fasa 1B)
-# Model 3D low-poly berlapis dibina pada Fasa 3B; skrin Armory 3D dibina pada Fasa 5.
+# Model 3D low-poly berlapis aktif (Fasa 3B); formula naik taraf & Armory 3D aktif (Fasa 5).
 
 const UPGRADE_STATS: Array[String] = [
 	"damage",
@@ -141,3 +141,56 @@ func get_weapon_by_id(weapon_id: String) -> Dictionary:
 
 func get_all_weapons() -> Array[Dictionary]:
 	return WEAPONS
+
+const UPGRADE_TIER_COSTS: Array[int] = [250, 450, 750, 1150, 1650]
+
+const ATTACHMENT_COSTS: Dictionary = {
+	"optic": {"iron": 0, "red_dot": 320, "holo": 480, "scope_4x": 760},
+	"muzzle": {"none": 0, "suppressor": 520, "compensator": 420},
+	"underbarrel": {"none": 0, "vertical_grip": 360, "angled_grip": 380, "laser": 460},
+	"magazine": {"standard": 0, "extended": 440}
+}
+
+func get_upgrade_cost(weapon_id: String, stat_name: String, current_tier: int) -> int:
+	var def: Dictionary = get_weapon_by_id(weapon_id)
+	var max_t: int = int(def.get("max_upgrade_tier", 5))
+	if current_tier >= max_t or current_tier < 0:
+		return 0
+	var base_cost: int = UPGRADE_TIER_COSTS[mini(current_tier, UPGRADE_TIER_COSTS.size() - 1)]
+	var cat: String = str(def.get("category", "assault_rifle"))
+	var mult: float = 0.85 if cat == "sidearm" else (1.25 if (cat == "dmr" or cat == "battle_rifle") else 1.0)
+	if stat_name == "damage":
+		mult *= 1.15
+	return int(round(float(base_cost) * mult))
+
+func get_attachment_cost(slot_name: String, att_id: String) -> int:
+	if not ATTACHMENT_COSTS.has(slot_name):
+		return 0
+	var slot_map: Dictionary = ATTACHMENT_COSTS[slot_name] as Dictionary
+	return int(slot_map.get(att_id, 0))
+
+func compute_effective_stats(weapon_id: String, upgrades: Dictionary) -> Dictionary:
+	var def: Dictionary = get_weapon_by_id(weapon_id)
+	if def.is_empty():
+		return {}
+	var t_dmg: int = clampi(int(upgrades.get("damage", 0)), 0, 5)
+	var t_rof: int = clampi(int(upgrades.get("fire_rate", 0)), 0, 5)
+	var t_mag: int = clampi(int(upgrades.get("mag_size", 0)), 0, 5)
+	var t_rec: int = clampi(int(upgrades.get("recoil_control", 0)), 0, 5)
+	var t_rel: int = clampi(int(upgrades.get("reload_speed", 0)), 0, 5)
+
+	var base_dmg: float = float(def.get("damage", 24.0))
+	var base_rof: float = float(def.get("fire_rate", 6.0))
+	var base_mag: int = int(def.get("mag_size", 20))
+	var base_rec: float = float(def.get("recoil", 1.2))
+	var base_rel: float = float(def.get("reload_time", 2.0))
+	var base_res: int = int(def.get("reserve_max", 120))
+
+	return {
+		"damage": base_dmg * (1.0 + float(t_dmg) * 0.10),
+		"fire_rate": base_rof * (1.0 + float(t_rof) * 0.06),
+		"mag_size": base_mag + int(round(float(base_mag) * float(t_mag) * 0.10)),
+		"recoil": maxf(0.28, base_rec * (1.0 - float(t_rec) * 0.09)),
+		"reload_time": maxf(0.65, base_rel * (1.0 - float(t_rel) * 0.08)),
+		"reserve_max": base_res + t_mag * base_mag
+	}

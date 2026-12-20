@@ -90,6 +90,10 @@ var _laser_dot: MeshInstance3D
 
 # Rujukan bahagian senjata prosedural Fasa 3B
 var _weapon_builder: RefCounted
+var _impact_vfx: Node3D = null
+var _footstep_timer: float = 0.0
+var _empty_click_cd: float = 0.0
+var _reload_in_played: bool = false
 var _throwable_script: GDScript
 var _active_weapon_meta: Dictionary = {}
 var _slide_node: Node3D = null
@@ -136,6 +140,11 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(46.0)
 
 	_build_player_rig()
+	var vfx_script: GDScript = load("res://scripts/fps/ImpactVFX.gd") as GDScript
+	_impact_vfx = vfx_script.new() as Node3D
+	_impact_vfx.top_level = true
+	add_child(_impact_vfx)
+	AudioManager.stop_ambient()
 	_init_weapon_slots()
 	_apply_camera_fov_immediate()
 	_emit_all_status()
@@ -246,6 +255,8 @@ func trigger_reload() -> void:
 	_is_reloading = true
 	_reload_duration = float(st["reload_time"])
 	_reload_timer = _reload_duration
+	_reload_in_played = false
+	AudioManager.play_reload(0)
 	AudioManager.trigger_haptic(16)
 	_emit_ammo()
 
@@ -263,6 +274,7 @@ func switch_weapon(slot_idx: int = -1) -> void:
 	_switch_cooldown = 0.28
 	_weapon_kick_rot = -0.35
 	_rebuild_active_weapon_mesh()
+	AudioManager.play_reload(2)
 	AudioManager.trigger_haptic(14)
 	weapon_switched.emit(_active_slot)
 	_emit_ammo()
@@ -322,6 +334,7 @@ func throw_tactical() -> void:
 	_throw_counts[kind] = left - 1
 	_throw_cooldown = 0.72
 	_throw_dip_timer = 0.28
+	AudioManager.play_throw()
 	AudioManager.trigger_haptic(26)
 
 	var cam_fwd: Vector3 = -_camera.global_transform.basis.z
@@ -340,11 +353,13 @@ func throw_tactical() -> void:
 func toggle_flashlight() -> void:
 	_flashlight_on = not _flashlight_on
 	_flashlight.visible = _flashlight_on
+	AudioManager.play_toggle_gear(_flashlight_on)
 	AudioManager.trigger_haptic(12)
 	flashlight_changed.emit(_flashlight_on)
 
 func toggle_nvg() -> void:
 	_nvg_on = not _nvg_on
+	AudioManager.play_nvg_toggle(_nvg_on)
 	AudioManager.trigger_haptic(16)
 	nvg_changed.emit(_nvg_on)
 
@@ -510,9 +525,11 @@ func _init_weapon_slots() -> void:
 func _make_weapon_state(wid: String, raw_att: Dictionary) -> Dictionary:
 	var def: Dictionary = WeaponDatabase.get_weapon_by_id(wid)
 	var cat: String = str(def.get("category", "assault_rifle"))
+	var up_map: Dictionary = SaveManager.get_weapon_upgrades(wid)
+	var eff: Dictionary = WeaponDatabase.compute_effective_stats(wid, up_map)
 	var clean_att: Dictionary = _weapon_builder.call("sanitize_attachments", cat, raw_att) as Dictionary
 	var mods: Dictionary = _weapon_builder.call("get_attachment_modifiers", clean_att) as Dictionary
-	var base_mag: int = int(def.get("mag_size", 30))
+	var base_mag: int = int(eff.get("mag_size", def.get("mag_size", 30)))
 	var mag_sz: int = int(round(float(base_mag) * float(mods["mag_mult"])))
 	return {
 		"id": wid,
@@ -521,14 +538,14 @@ func _make_weapon_state(wid: String, raw_att: Dictionary) -> Dictionary:
 		"category": cat,
 		"attachments": clean_att,
 		"mods": mods,
-		"damage": float(def.get("damage", 28.0)) * float(mods["damage_mult"]),
+		"damage": float(eff.get("damage", def.get("damage", 28.0))) * float(mods["damage_mult"]),
 		"pellets": int(def.get("pellets", 1)),
-		"fire_rate": float(def.get("fire_rate", 8.0)),
+		"fire_rate": float(eff.get("fire_rate", def.get("fire_rate", 8.0))),
 		"mag": mag_sz,
 		"max_mag": mag_sz,
-		"reserve": int(def.get("reserve_max", 120)),
-		"reload_time": float(def.get("reload_time", 2.0)) * float(mods["reload_mult"]),
-		"recoil": float(def.get("recoil", 1.2)) * float(mods["recoil_mult"]),
+		"reserve": int(eff.get("reserve_max", def.get("reserve_max", 120))),
+		"reload_time": float(eff.get("reload_time", def.get("reload_time", 2.0))) * float(mods["reload_mult"]),
+		"recoil": float(eff.get("recoil", def.get("recoil", 1.2))) * float(mods["recoil_mult"]),
 		"range": float(def.get("range", 90.0)),
 		"auto": bool(def.get("auto", false))
 	}
@@ -642,6 +659,8 @@ func _physics_process(delta: float) -> void:
 	_update_laser_dot()
 
 func _update_timers(delta: float) -> void:
+	if _empty_click_cd > 0.0:
+		_empty_click_cd = maxf(0.0, _empty_click_cd - delta)
 	if _fire_cooldown > 0.0:
 		_fire_cooldown = maxf(0.0, _fire_cooldown - delta)
 	if _switch_cooldown > 0.0:
@@ -667,6 +686,9 @@ func _update_timers(delta: float) -> void:
 
 	if _is_reloading:
 		_reload_timer -= delta
+		if not _reload_in_played and _reload_timer <= _reload_duration * 0.45:
+			_reload_in_played = true
+			AudioManager.play_reload(1)
 		if _reload_timer <= 0.0:
 			_finish_reload()
 
@@ -858,6 +880,9 @@ func _update_weapon_handling(delta: float) -> void:
 		if int(st["mag"]) > 0:
 			_fire_shot()
 		else:
+			if _empty_click_cd <= 0.0:
+				AudioManager.play_empty_click()
+				_empty_click_cd = 0.35
 			trigger_reload()
 
 	var speed_xz: float = Vector2(velocity.x, velocity.z).length()
@@ -935,22 +960,36 @@ func _fire_shot() -> void:
 			last_end = cam_pos + world_dir * minf(max_range, 55.0)
 			continue
 		var hit_pos: Vector3 = hit.get("position", cam_pos + world_dir * 30.0)
+		var hit_nrm: Vector3 = hit.get("normal", Vector3.UP) as Vector3
 		last_end = hit_pos
 		var collider_var: Variant = hit.get("collider", null)
+		var hit_enemy_flag: bool = false
+		var hit_head_flag: bool = false
 		if collider_var is Node:
 			var col_node: Node = collider_var as Node
 			var is_head: bool = col_node.is_in_group("hitbox_head")
 			var is_body: bool = col_node.is_in_group("hitbox_body")
 			var is_prop: bool = col_node.is_in_group("destructible_prop")
 			if is_head or is_body or is_prop or col_node.is_in_group("target_enemy"):
+				hit_enemy_flag = not is_prop
+				hit_head_flag = is_head and not is_prop
 				var root_var: Variant = col_node.get_meta("target_root", col_node)
-				var dmg_final: float = dmg_base * (2.0 if (is_head and not is_prop) else 1.0)
+				var dmg_final: float = dmg_base * (2.0 if hit_head_flag else 1.0)
 				var killed: bool = false
 				if root_var is Node and (root_var as Node).has_method("apply_damage"):
-					killed = bool((root_var as Node).call("apply_damage", dmg_final, is_head and not is_prop))
-				hit_occurred.emit(is_head and not is_prop, killed, dmg_final, hit_pos)
+					killed = bool((root_var as Node).call("apply_damage", dmg_final, hit_head_flag))
+				AudioManager.play_hit_marker(hit_head_flag, killed)
+				hit_occurred.emit(hit_head_flag, killed, dmg_final, hit_pos)
+		if _impact_vfx != null:
+			_impact_vfx.call("spawn_impact", hit_pos, hit_nrm, hit_enemy_flag, hit_head_flag)
 
 	var is_sup: bool = bool(mods.get("has_suppressor", false))
+	var cat_s: String = str(st.get("category", "assault_rifle"))
+	AudioManager.play_weapon_shot(cat_s, is_sup, -1.5 if not is_sup else -5.5)
+	if _impact_vfx != null:
+		var eject_p: Vector3 = _weapon_pivot.global_position + _camera.global_transform.basis.x * 0.08 + Vector3(0.0, 0.05, 0.0)
+		_impact_vfx.call("spawn_shell_eject", eject_p, _camera.global_transform.basis.x, cat_s == "shotgun")
+		_impact_vfx.call("spawn_muzzle_smoke", _muzzle_point.global_position, -_camera.global_transform.basis.z)
 	var snd_rad: float = 9.5 if is_sup else 36.0
 	gunshot_fired.emit(global_position, snd_rad, is_sup)
 	_show_tracer(_muzzle_point.global_position, last_end)
@@ -997,6 +1036,7 @@ func _finish_reload() -> void:
 	var take: int = mini(need, avail)
 	st["mag"] = int(st["mag"]) + take
 	st["reserve"] = avail - take
+	AudioManager.play_reload(2)
 	_emit_ammo()
 
 func _apply_camera_fov_immediate() -> void:
@@ -1013,8 +1053,13 @@ func _update_camera_and_viewmodel(delta: float) -> void:
 		_headbob_time += delta * freq
 		bob_y = sin(_headbob_time) * amp
 		bob_x = cos(_headbob_time * 0.5) * amp * 0.65
+		_footstep_timer -= delta
+		if _footstep_timer <= 0.0:
+			AudioManager.play_footstep(_is_sprinting, _is_crouching)
+			_footstep_timer = 0.31 if _is_sprinting else (0.58 if _is_crouching else 0.44)
 	else:
 		_headbob_time = 0.0
+		_footstep_timer = 0.08
 
 	_land_dip = lerpf(_land_dip, 0.0, minf(1.0, delta * 9.0))
 	_head.position.y = lerpf(_head.position.y, base_eye + bob_y + _land_dip, minf(1.0, delta * 14.0))

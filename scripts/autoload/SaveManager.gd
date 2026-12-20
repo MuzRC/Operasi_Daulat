@@ -81,6 +81,7 @@ func _default_progress() -> Dictionary:
 		"equipped_secondary": "pistol_m9",
 		"weapon_upgrades": {},
 		"weapon_attachments": {},
+		"unlocked_attachments": {},
 		"completed_missions": {},
 		"highest_unlocked_zone": 1,
 		"installed_patch_version": 0,
@@ -287,5 +288,111 @@ func clear_active_patch_meta() -> void:
 	if FileAccess.file_exists(GameConfig.ACTIVE_PATCH_META_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(GameConfig.ACTIVE_PATCH_META_PATH))
 	_progress["installed_patch_version"] = 0
+	save_all()
+	progress_changed.emit()
+
+func get_xp() -> int:
+	return int(_progress.get("xp", 0))
+
+func add_xp(amount: int) -> void:
+	_progress["xp"] = maxi(0, get_xp() + amount)
+	save_all()
+	progress_changed.emit()
+
+func is_weapon_unlocked(weapon_id: String) -> bool:
+	var arr_var: Variant = _progress.get("unlocked_weapons", [])
+	if arr_var is Array:
+		return (arr_var as Array).has(weapon_id)
+	return false
+
+func unlock_weapon(weapon_id: String) -> void:
+	var arr: Array = []
+	var cur_var: Variant = _progress.get("unlocked_weapons", [])
+	if cur_var is Array:
+		arr = (cur_var as Array).duplicate()
+	if not arr.has(weapon_id):
+		arr.append(weapon_id)
+		_progress["unlocked_weapons"] = arr
+		save_all()
+		progress_changed.emit()
+
+func get_equipped_primary() -> String:
+	return str(_progress.get("equipped_primary", "ar_daulat"))
+
+func get_equipped_secondary() -> String:
+	return str(_progress.get("equipped_secondary", "pistol_m9"))
+
+func set_equipped_weapon(weapon_id: String, is_secondary: bool) -> void:
+	if is_secondary:
+		_progress["equipped_secondary"] = weapon_id
+	else:
+		_progress["equipped_primary"] = weapon_id
+	save_all()
+	progress_changed.emit()
+
+func get_weapon_upgrades(weapon_id: String) -> Dictionary:
+	var all_var: Variant = _progress.get("weapon_upgrades", {})
+	if all_var is Dictionary:
+		var all_d: Dictionary = all_var as Dictionary
+		var w_var: Variant = all_d.get(weapon_id, {})
+		if w_var is Dictionary:
+			return (w_var as Dictionary).duplicate(true)
+	return {}
+
+func get_weapon_upgrade_tier(weapon_id: String, stat_name: String) -> int:
+	var up: Dictionary = get_weapon_upgrades(weapon_id)
+	return int(up.get(stat_name, 0))
+
+func set_weapon_upgrade_tier(weapon_id: String, stat_name: String, tier: int) -> void:
+	var all_d: Dictionary = {}
+	if _progress.get("weapon_upgrades", {}) is Dictionary:
+		all_d = (_progress["weapon_upgrades"] as Dictionary).duplicate(true)
+	var w_d: Dictionary = {}
+	if all_d.get(weapon_id, {}) is Dictionary:
+		w_d = (all_d[weapon_id] as Dictionary).duplicate(true)
+	w_d[stat_name] = clampi(tier, 0, 5)
+	all_d[weapon_id] = w_d
+	_progress["weapon_upgrades"] = all_d
+	save_all()
+	progress_changed.emit()
+
+func get_weapon_attachments(weapon_id: String) -> Dictionary:
+	var all_var: Variant = _progress.get("weapon_attachments", {})
+	if all_var is Dictionary:
+		var all_d: Dictionary = all_var as Dictionary
+		var w_var: Variant = all_d.get(weapon_id, {})
+		if w_var is Dictionary:
+			return (w_var as Dictionary).duplicate(true)
+	return {}
+
+func set_weapon_attachment(weapon_id: String, slot_name: String, att_id: String) -> void:
+	var all_d: Dictionary = {}
+	if _progress.get("weapon_attachments", {}) is Dictionary:
+		all_d = (_progress["weapon_attachments"] as Dictionary).duplicate(true)
+	var w_d: Dictionary = {}
+	if all_d.get(weapon_id, {}) is Dictionary:
+		w_d = (all_d[weapon_id] as Dictionary).duplicate(true)
+	w_d[slot_name] = att_id
+	all_d[weapon_id] = w_d
+	_progress["weapon_attachments"] = all_d
+	save_all()
+	progress_changed.emit()
+
+func is_attachment_unlocked(weapon_id: String, slot_name: String, att_id: String) -> bool:
+	if att_id == "iron" or att_id == "none" or att_id == "standard":
+		return true
+	var key: String = "%s:%s:%s" % [weapon_id, slot_name, att_id]
+	var all_var: Variant = _progress.get("unlocked_attachments", {})
+	if all_var is Dictionary:
+		return bool((all_var as Dictionary).get(key, false))
+	return false
+
+func unlock_attachment(weapon_id: String, slot_name: String, att_id: String) -> void:
+	var all_d: Dictionary = {}
+	if _progress.get("unlocked_attachments", {}) is Dictionary:
+		all_d = (_progress["unlocked_attachments"] as Dictionary).duplicate(true)
+	var key: String = "%s:%s:%s" % [weapon_id, slot_name, att_id]
+	all_d[key] = true
+	_progress["unlocked_attachments"] = all_d
 	save_all()
 	progress_changed.emit()
